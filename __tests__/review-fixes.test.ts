@@ -75,6 +75,7 @@ describe('correções da revisão', () => {
     expect(maskSensitive('cartão 3782 822463 10005')).not.toMatch(/822463|10005/);
     expect(maskSensitive('loja 12 12345678909')).not.toMatch(/8909/);
     expect(maskSensitive('cartão 3782 822463 10005')).toBe('cartão **** **** **** 0005');
+    expect(maskSensitive('4111 1111-1111 1111')).toBe('**** **** **** 1111');
     expect(maskSensitive('4111 1111 1111 1111 e cpf 123.456.789-09')).toBe('**** **** **** 1111 e cpf ***.***.***-**');
     expect(maskSensitive('cpf 123 456 789 09')).toBe('cpf ***.***.***-**');
   });
