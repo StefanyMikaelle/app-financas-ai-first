@@ -13,7 +13,8 @@ Requer Java 17.
 
 ```bash
 cd backend
-FINA_JWT_SECRET="troque-por-uma-frase-longa-de-32+-caracteres" ./gradlew bootRun
+export FINA_JWT_SECRET="$(openssl rand -base64 48)"  # gere um segredo próprio e guarde-o fora do git
+./gradlew bootRun
 ```
 
 - Sem configuração, usa banco H2 em arquivo (`backend/data/`).
@@ -31,7 +32,7 @@ cd app-android
 ./gradlew installDebug
 ```
 
-No emulador, o servidor padrão é `http://10.0.2.2:8080/` (o seu computador). Num celular real, troque o endereço na tela de login pelo IP do computador na mesma rede Wi-Fi (ex.: `http://192.168.0.10:8080/`).
+A versão de depuração aceita HTTP para testes locais; a versão de release só aceita HTTPS. No emulador, o servidor padrão é `http://10.0.2.2:8080/` (o seu computador). Num celular real, troque o endereço na tela de login pelo IP do computador na mesma rede Wi-Fi (ex.: `http://192.168.0.10:8080/`).
 
 ## API
 
