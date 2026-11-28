@@ -41,7 +41,7 @@ export function parseGoalText(input: string, today: string) {
   const monthNames = Object.keys(MONTHS).join('|');
   const amountText = text
     .replace(/em\s+\d{1,2}\s+mes\w*/g, ' ')
-    .replace(new RegExp(`\\b(?:${monthNames}|até|ate|em)\\s+(?:de\\s+)?20\\d{2}\\b`, 'g'), ' ')
+    .replace(new RegExp(`\\b(?:${monthNames}|até|ate|em)\\s*(?:\\/|\\s+de\\s+|\\s+)20\\d{2}\\b(?!\\s*(?:reais|mil|k)\\b)`, 'g'), ' ')
     .replace(/(?:r\$\s*)?\d+(?:[.,]\d+)*\s*(?:mil\b|k\b)?\s*(?:reais)?\s*(?:por|ao|\/)\s*(?:m[eê]s|semana|dia)/g, ' ');
   const candidates = [...amountText.matchAll(/(r\$\s*)?(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)\s*(mil\b|k\b)?\s*(reais)?/g)]
     .map((m) => ({ marked: Boolean(m[1] || m[3] || m[4]), value: (parseAmount(m[2]) ?? 0) * (m[3] ? 1000 : 1) }));
