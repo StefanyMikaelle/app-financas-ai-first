@@ -29,7 +29,7 @@ export default function ShoppingScreen() {
       quantity: item.quantity,
       unit: item.unit,
       purchased: false,
-      estimatedPrice: estimateItemPrice({ name: item.name, quantity: item.unit ? 1 : item.quantity }, state.transactions),
+      estimatedPrice: estimateItemPrice({ name: item.name, quantity: item.unit && /^(kg|g)$/i.test(item.unit) ? 1 : item.quantity }, state.transactions),
     }));
     dispatch({ type: 'addShoppingItems', items });
     setMode(aiMode);
