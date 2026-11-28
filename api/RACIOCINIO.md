@@ -86,3 +86,27 @@ Os nomes seguem o formato **dado / quando / então**, preparando o terreno para 
 
 Testes desta etapa (integração, aplicação inteira com H2): `TransactionApiIT`, `GoalAndReceiptApiIT`, `MockDataSeederIT`.
 Eles não usam mocks: passam por HTTP, controller, caso de uso, JPA e banco.
+
+## Etapa 5 — BDD com Cucumber em português
+
+**Objetivo:** descrever o comportamento do produto numa linguagem que a pessoa de negócio lê e valida.
+
+- **Arquivos `.feature` com `# language: pt`:** `Funcionalidade`, `Cenário`, `Dado`, `Quando`, `Então`. Cada um começa com
+  a história de usuário ("Como… Quero… Para…").
+- **Os cenários são a especificação viva:** se uma regra muda (ex.: limite de 3 dias para repetição), o cenário quebra e
+  mostra, em português, qual comportamento deixou de valer.
+- **`Esquema do Cenário` + `Exemplos`:** uma única descrição testa várias categorias sugeridas, como uma tabela de regras.
+- **Passos chamam a API de verdade (MockMvc):** o BDD valida a jornada de ponta a ponta; regras isoladas já são cobertas
+  pelos testes unitários. Cada nível de teste tem um papel:
+
+| Nível | Onde | Velocidade | O que garante |
+|---|---|---|---|
+| Unitário (domínio) | `domain/*Test` | milissegundos | regras financeiras e casos de borda |
+| Unitário (casos de uso) | `application/*Test` | milissegundos | orquestração, com portas mockadas (MockK) |
+| Integração | `integration/*IT` | segundos | HTTP + JPA + H2 + status e erros |
+| BDD (aceitação) | `resources/features/*.feature` | segundos | comportamento descrito pelo negócio |
+
+- **Suite JUnit Platform (`CucumberSuite`):** os cenários rodam no mesmo `./gradlew test`, sem comando extra. O relatório
+  HTML sai em `build/reports/cucumber.html`.
+
+Total: 22 testes unitários, 10 de integração e 12 cenários BDD.
