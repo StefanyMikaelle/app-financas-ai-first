@@ -126,7 +126,7 @@ fun ConfirmScreen(vm: AppViewModel, onDone: () -> Unit, onCancel: () -> Unit) {
             val parts = e.installments.toIntOrNull()?.coerceIn(1, 72) ?: 1
             drafts += TransactionDraft(
                 type = e.type,
-                amount = if (e.perInstallment) value * parts else value,
+                amount = if (e.perInstallment && e.type != "ENTRADA") value * parts else value,
                 date = date.toString(),
                 description = e.description.trim(),
                 merchant = e.merchant,

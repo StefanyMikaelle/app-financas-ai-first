@@ -104,6 +104,7 @@ private fun ManualDialog(vm: AppViewModel, onClose: () -> Unit) {
     var category by remember { mutableStateOf("outros") }
     var installments by remember { mutableStateOf("1") }
     var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     AlertDialog(
@@ -126,13 +127,14 @@ private fun ManualDialog(vm: AppViewModel, onClose: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = {
+            TextButton(enabled = !busy, onClick = {
                 val value = parseAmount(amount)
                 val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull()
                 if (value == null || value <= 0 || description.isBlank() || parsedDate == null) {
                     error = "Preencha valor, descrição e data válidos."
                     return@TextButton
                 }
+                busy = true
                 scope.launch {
                     runCatching {
                         vm.api.saveTransactions(
@@ -140,12 +142,13 @@ private fun ManualDialog(vm: AppViewModel, onClose: () -> Unit) {
                                 listOf(
                                     TransactionDraft(
                                         type, value, parsedDate.toString(), description.trim(), categoryId = category,
-                                        installments = installments.toIntOrNull()?.coerceIn(1, 48) ?: 1,
+                                        installments = installments.toIntOrNull()?.coerceIn(1, 72) ?: 1,
                                     ),
                                 ),
                             ),
                         )
                     }.onSuccess { vm.changed(); onClose() }.onFailure { error = ApiFactory.messageOf(it) }
+                    busy = false
                 }
             }) { Text("Salvar") }
         },

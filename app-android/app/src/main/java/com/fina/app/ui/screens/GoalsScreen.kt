@@ -49,6 +49,7 @@ fun GoalsScreen(vm: AppViewModel) {
     var target by remember { mutableStateOf("") }
     var date by remember { mutableStateOf(LocalDate.now().plusMonths(6).toString()) }
     var error by remember { mutableStateOf<String?>(null) }
+    var creating by remember { mutableStateOf(false) }
     val voice = rememberVoiceInput(onText = { phrase = it }, onError = { error = it })
 
     ScreenList("Metas") {
@@ -80,17 +81,19 @@ fun GoalsScreen(vm: AppViewModel) {
                     OutlinedTextField(date, { date = it }, label = { Text("Até (AAAA-MM-DD)") }, modifier = Modifier.weight(1f))
                 }
                 ErrorText(error)
-                Button(onClick = {
+                Button(enabled = !creating, onClick = {
                     val amount = parseAmount(target)
                     val d = runCatching { LocalDate.parse(date) }.getOrNull()
                     if (name.isBlank() || amount == null || amount <= 0 || d == null) {
                         error = "Informe nome, valor e data."
                         return@Button
                     }
+                    creating = true
                     scope.launch {
                         runCatching { vm.api.createGoal(GoalRequest(name.trim(), amount, targetDate = d.toString())) }
                             .onSuccess { phrase = ""; name = ""; target = ""; error = null; vm.changed() }
                             .onFailure { error = ApiFactory.messageOf(it) }
+                        creating = false
                     }
                 }) { Text("Criar meta") }
             }
