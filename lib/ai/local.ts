@@ -13,7 +13,8 @@ import {
 const NUMBER_WORDS: Record<string, number> = {
   um: 1, uma: 1, dois: 2, duas: 2, tres: 3, três: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9,
   dez: 10, onze: 11, doze: 12, quinze: 15, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50, sessenta: 60,
-  setenta: 70, oitenta: 80, noventa: 90, cem: 100, duzentos: 200, trezentos: 300, quinhentos: 500,
+  setenta: 70, oitenta: 80, noventa: 90, cem: 100, cento: 100, duzentos: 200, trezentos: 300, quatrocentos: 400,
+  quinhentos: 500, seiscentos: 600, setecentos: 700, oitocentos: 800, novecentos: 900,
 };
 
 function shiftDays(today: string, days: number) {
@@ -25,19 +26,44 @@ function capitalize(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
+const AMOUNT_PATTERN = /(r\$\s*)?(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)\s*(mil\b)?\s*(reais|real|conto|contos|pila)?/g;
+
+function extractAmount(text: string) {
+  const withoutDates = text
+    .replace(/em\s+\d{1,2}\s*(?:x|vezes|parcelas)/g, ' ')
+    .replace(/\bdia\s+\d{1,2}\b/g, ' ')
+    .replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, ' ');
+  const matches = [...withoutDates.matchAll(AMOUNT_PATTERN)];
+  const match = matches.find((m) => m[1] || m[3] || m[4]) ?? matches[0];
+  if (match) return (parseAmount(match[2]) ?? 0) * (match[3] ? 1000 : 1);
+  return spelledAmount(withoutDates);
+}
+
+function spelledAmount(text: string) {
+  let total = 0;
+  let current = 0;
+  let started = false;
+  for (const word of text.split(/\s+/)) {
+    if (NUMBER_WORDS[word] !== undefined) {
+      current += NUMBER_WORDS[word];
+      started = true;
+    } else if (word === 'mil' && started) {
+      total += (current || 1) * 1000;
+      current = 0;
+    } else if (word === 'e' && started) {
+      continue;
+    } else if (started) {
+      break;
+    }
+  }
+  return total + current;
+}
+
 export function parseSpokenTransaction(input: string, today: string): SpokenTransaction {
   const text = input.toLowerCase().trim();
   const type = /\b(recebi|ganhei|entrou|caiu|salário|salario|me pagaram|vendi)\b/.test(text) ? 'entrada' : 'saida';
 
-  let amount = 0;
-  const numeric = text.match(/r?\$?\s*(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)\s*(mil)?/);
-  if (numeric) {
-    amount = parseAmount(numeric[1]) ?? 0;
-    if (numeric[2]) amount *= 1000;
-  } else {
-    const word = text.split(/\s+/).find((w) => NUMBER_WORDS[w] !== undefined);
-    if (word) amount = NUMBER_WORDS[word];
-  }
+  const amount = extractAmount(text);
 
   let date = today;
   if (/\banteontem\b/.test(text)) date = shiftDays(today, -2);
