@@ -8,8 +8,11 @@ class DuplicateDetector(private val dayTolerance: Long = 3) {
     fun findDuplicate(candidate: TransactionDraft, existing: List<Transaction>): Transaction? {
         val firstAmount = candidate.amount.splitInto(candidate.installments).first()
         return existing.firstOrNull { t ->
+            // Só a 1ª parcela carrega a data da compra; as seguintes não servem para comparar compras.
+            val firstInstallment = t.installment?.number == 1
             t.type == candidate.type &&
-                (t.amount == candidate.amount || t.amount == firstAmount || sameInstallmentTotal(t, candidate.amount)) &&
+                (t.amount == candidate.amount ||
+                    (firstInstallment && (t.amount == firstAmount || sameInstallmentTotal(t, candidate.amount)))) &&
                 abs(ChronoUnit.DAYS.between(t.date, candidate.date)) <= dayTolerance &&
                 similar(t.description, candidate.description)
         }

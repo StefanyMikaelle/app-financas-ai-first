@@ -40,6 +40,8 @@ class RulesTest {
         val again = TransactionDraft(TransactionType.EXPENSE, Money.of("100.00"), day, "Tv 4k", Category.SHOPPING, 12)
         assertNotNull(DuplicateDetector().findDuplicate(again, tv.take(1)))
         assertNull(DuplicateDetector().findDuplicate(again.copy(amount = Money.of("101.00")), tv.take(1)))
+        val newPurchaseNearSecondInstallment = again.copy(date = tv[1].date, installments = 1)
+        assertNull(DuplicateDetector().findDuplicate(newPurchaseNearSecondInstallment, listOf(tv[1])))
     }
 
     @Test
