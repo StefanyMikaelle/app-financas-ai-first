@@ -71,12 +71,13 @@ describe('correções da revisão', () => {
   });
 
   it('mascara cartão de 15 dígitos e CPF com espaços', () => {
-    expect(maskSensitive('cartão 378282246310005')).toBe('cartão **** **** **** 0005');
-    expect(maskSensitive('cartão 3782 822463 10005')).not.toMatch(/822463|10005/);
-    expect(maskSensitive('loja 12 12345678909')).not.toMatch(/8909/);
-    expect(maskSensitive('cartão 3782 822463 10005')).toBe('cartão **** **** **** 0005');
-    expect(maskSensitive('4111 1111-1111 1111')).toBe('**** **** **** 1111');
-    expect(maskSensitive('4111 1111 1111 1111 e cpf 123.456.789-09')).toBe('**** **** **** 1111 e cpf ***.***.***-**');
-    expect(maskSensitive('cpf 123 456 789 09')).toBe('cpf ***.***.***-**');
+    const h = '[número oculto]';
+    expect(maskSensitive('cartão 378282246310005')).toBe(`cartão ${h}`);
+    expect(maskSensitive('cartão 3782 822463 10005')).toBe(`cartão ${h}`);
+    expect(maskSensitive('loja 12 12345678909')).toBe(`loja ${h}`);
+    expect(maskSensitive('ref 123-4111 1111-1111 1111')).toBe(`ref ${h}`);
+    expect(maskSensitive('4111 1111 1111 1111 e cpf 123.456.789-09')).toBe(`${h} e cpf ${h}`);
+    expect(maskSensitive('cpf 123 456 789 09')).toBe(`cpf ${h}`);
+    expect(maskSensitive('gastei 1.234,56 dia 27/11/2026')).toBe('gastei 1.234,56 dia 27/11/2026');
   });
 });

@@ -83,6 +83,6 @@ describe('lista de compras', () => {
 
 describe('maskSensitive', () => {
   it('mascara cartão e CPF', () => {
-    expect(maskSensitive('cartão 4111 1111 1111 1234 cpf 123.456.789-09')).toBe('cartão **** **** **** 1234 cpf ***.***.***-**');
+    expect(maskSensitive('cartão 4111 1111 1111 1234 cpf 123.456.789-09')).toBe('cartão [número oculto] cpf [número oculto]');
   });
 });

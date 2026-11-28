@@ -1,8 +1,8 @@
-const CARD = /\b(?:\d{4}[ -]?\d{4}[ -]?\d{4}[ -]?\d{1,7}|\d{4}[ -]?\d{6}[ -]?\d{4,5}|\d{13,19})\b/g;
-const CPF = /\b\d{3}[.\s]?\d{3}[.\s]?\d{3}[-\s]?\d{2}\b/g;
+const LONG_NUMBER = /\d(?:[ .\-/]?\d){10,}/g;
 
+export const HIDDEN_NUMBER = '[número oculto]';
+
+// Any digit run with 11+ digits (CPF, card, account) is hidden entirely, whatever its grouping.
 export function maskSensitive(text: string) {
-  return text
-    .replace(CARD, (card) => `**** **** **** ${card.replace(/\D/g, '').slice(-4)}`)
-    .replace(CPF, '***.***.***-**');
+  return text.replace(LONG_NUMBER, HIDDEN_NUMBER);
 }
