@@ -19,6 +19,9 @@ class RulesTest {
         assertEquals(Category.TRANSPORT, s.suggest("Uber para o trabalho", TransactionType.EXPENSE))
         assertEquals(Category.SALARY, s.suggest("Salário de novembro", TransactionType.INCOME))
         assertEquals(Category.OTHER_EXPENSE, s.suggest("xyz", TransactionType.EXPENSE))
+        assertEquals(Category.OTHER_EXPENSE, s.suggest("Barbearia do Zé", TransactionType.EXPENSE))
+        assertEquals(Category.MARKET, s.suggest("Atacadão", TransactionType.EXPENSE))
+        assertEquals(Category.LEISURE, s.suggest("Bar do Juca", TransactionType.EXPENSE))
     }
 
     @Test
@@ -27,6 +30,14 @@ class RulesTest {
         val draft = TransactionDraft(TransactionType.EXPENSE, Money.of("187.40"), day.plusDays(2), "mercado bom preco", Category.MARKET)
         assertNotNull(DuplicateDetector().findDuplicate(draft, existing))
         assertNull(DuplicateDetector().findDuplicate(draft.copy(date = day.plusDays(5)), existing))
+    }
+
+    @Test
+    fun `detecta compra parcelada relancada com outro numero de parcelas`() {
+        val tv = InstallmentPlanner().plan(TransactionDraft(TransactionType.EXPENSE, Money.of("100.00"), day, "Tv 4k", Category.SHOPPING, 3))
+        val again = TransactionDraft(TransactionType.EXPENSE, Money.of("100.00"), day, "Tv 4k", Category.SHOPPING, 12)
+        assertNotNull(DuplicateDetector().findDuplicate(again, tv.take(1)))
+        assertNull(DuplicateDetector().findDuplicate(again.copy(amount = Money.of("101.00")), tv.take(1)))
     }
 
     @Test
