@@ -9,7 +9,15 @@ import java.util.concurrent.ConcurrentHashMap
 class SlidingWindowLimiter(private val limit: Int, private val window: Duration) {
     private val hits = ConcurrentHashMap<Any, ArrayDeque<Instant>>()
 
+    private val calls = java.util.concurrent.atomic.AtomicLong()
+
+    /** Drops keys with no hits inside the window so unverified keys (e.g. login e-mails) can't grow memory forever. */
+    private fun evictIdle(cutoff: Instant) {
+        hits.entries.removeIf { (_, q) -> synchronized(q) { q.peekLast()?.isBefore(cutoff) ?: true } }
+    }
+
     private fun <T> withWindow(key: Any, block: (ArrayDeque<Instant>) -> T): T {
+        if (calls.incrementAndGet() % 1000 == 0L) evictIdle(Instant.now().minus(window))
         val queue = hits.computeIfAbsent(key) { ArrayDeque() }
         return synchronized(queue) {
             val cutoff = Instant.now().minus(window)
@@ -21,6 +29,9 @@ class SlidingWindowLimiter(private val limit: Int, private val window: Duration)
     fun isBlocked(key: Any) = withWindow(key) { it.size >= limit }
 
     fun record(key: Any) = withWindow(key) { it.addLast(Instant.now()) }
+
+    /** Gives back the most recent hit (e.g. a successful login or a request rejected elsewhere). */
+    fun release(key: Any) = withWindow(key) { it.pollLast() }
 
     fun tryAcquire(key: Any) = withWindow(key) { q -> (q.size < limit).also { ok -> if (ok) q.addLast(Instant.now()) } }
 }

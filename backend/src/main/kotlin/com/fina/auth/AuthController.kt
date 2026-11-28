@@ -62,14 +62,14 @@ class AuthController(
     @PostMapping("/auth/login")
     fun login(@Valid @RequestBody body: LoginRequest): AuthResponse {
         val email = body.email.trim().lowercase()
-        if (failedLogins.isBlocked(email)) {
+        if (!failedLogins.tryAcquire(email)) {
             throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Tente novamente em 15 minutos.")
         }
         val user = users.findByEmail(email)
         if (user == null || !passwordEncoder.matches(body.password, user.passwordHash)) {
-            failedLogins.record(email)
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos.")
         }
+        failedLogins.release(email)
         return issue(user)
     }
 
