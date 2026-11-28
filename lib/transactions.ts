@@ -23,7 +23,7 @@ export function buildTransactions(
     merchant: draft.merchant,
     categoryId: draft.categoryId,
     source: extra.source,
-    imageUri: extra.imageUri,
+    imageUri: extra.imageUri?.startsWith('blob:') ? undefined : extra.imageUri,
     items: extra.items,
     aiConfidence: extra.aiConfidence,
     createdAt,
@@ -35,11 +35,13 @@ export function buildTransactions(
 
   const start = Math.min(Math.max(1, extra.installmentStart ?? 1), total);
   const groupId = uid();
-  const installmentValue = round(draft.amount / total);
+  const cents = Math.round(draft.amount * 100);
+  const baseCents = Math.floor(cents / total);
+  const remainder = cents - baseCents * total;
   return Array.from({ length: total - start + 1 }, (_, i) => ({
     ...base,
     id: uid(),
-    amount: installmentValue,
+    amount: (baseCents + (start + i <= remainder ? 1 : 0)) / 100,
     date: addMonths(draft.date, i),
     installment: { current: start + i, total, groupId },
   }));
