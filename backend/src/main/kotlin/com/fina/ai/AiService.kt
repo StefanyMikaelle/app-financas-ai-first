@@ -8,10 +8,11 @@ import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
-import java.time.Instant
+import com.fina.common.SlidingWindowLimiter
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.Duration
 import java.time.LocalDate
-import java.util.ArrayDeque
-import java.util.concurrent.ConcurrentHashMap
 
 @Service
 class AiService(
@@ -20,11 +21,12 @@ class AiService(
     private val props: com.fina.common.FinaProperties,
 ) {
     private val log = LoggerFactory.getLogger(javaClass)
-    private val calls = ConcurrentHashMap<Long, ArrayDeque<Instant>>()
+    private val perUser = SlidingWindowLimiter(props.ai.requestsPerHour, Duration.ofHours(1))
+    private val global = SlidingWindowLimiter(props.ai.globalRequestsPerHour, Duration.ofHours(1))
 
     fun run(userId: Long, task: AiTask, request: AiRequest): AiResponse {
         val limits = props.ai
-        val text = request.text?.let { Privacy.mask(it.take(limits.maxTextChars)) }
+        val text = request.text?.let { Privacy.mask(it).take(limits.maxTextChars) }
         val image = request.imageBase64?.substringAfter("base64,")
         if (image != null && image.length > limits.maxImageBase64Chars) {
             throw ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Imagem muito grande.")
@@ -59,6 +61,11 @@ class AiService(
         val history = transactions.list(userId)
         fun dup(amount: java.math.BigDecimal, date: LocalDate, name: String?): FinTransaction? =
             TransactionService.findDuplicate(history, amount, date, name)
+        /** Also compares against one installment, since saved purchases are stored per installment. */
+        fun dupAny(amount: BigDecimal, installments: Int?, date: LocalDate, name: String?) =
+            dup(amount, date, name) ?: installments?.takeIf { it > 1 }?.let {
+                dup(amount.divide(BigDecimal(it), 2, RoundingMode.HALF_UP), date, name)
+            }
         fun learned(text: String, type: com.fina.finance.TransactionType, fallback: String): String {
             val suggested = Categories.suggest(text, type, rules)
             return if (suggested == Categories.fallback(type)) fallback else suggested
@@ -66,7 +73,7 @@ class AiService(
         return when (data) {
             is ReceiptExtraction -> data.copy(
                 categoryId = learned("${data.merchant} ${data.description.orEmpty()}", data.type, data.categoryId),
-                duplicate = dup(data.total, data.date, data.merchant)?.toDto(),
+                duplicate = dupAny(data.total, data.installments, data.date, data.merchant)?.toDto(),
             )
             is InvoiceExtraction -> data.copy(
                 transactions = data.transactions.map { l ->
@@ -78,21 +85,18 @@ class AiService(
             )
             is SpokenTransaction -> data.copy(
                 categoryId = learned(data.description, data.type, data.categoryId),
-                duplicate = if (data.amount.signum() > 0) dup(data.amount, data.date, data.description)?.toDto() else null,
+                duplicate = if (data.amount.signum() > 0) dupAny(data.amount, data.installments, data.date, data.description)?.toDto() else null,
             )
             else -> data
         }
     }
 
     private fun acquire(userId: Long) {
-        val now = Instant.now()
-        val window = calls.computeIfAbsent(userId) { ArrayDeque() }
-        synchronized(window) {
-            while (window.isNotEmpty() && window.peekFirst().isBefore(now.minusSeconds(3600))) window.pollFirst()
-            if (window.size >= props.ai.requestsPerHour) {
-                throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Limite de leituras por IA atingido. Tente mais tarde.")
-            }
-            window.addLast(now)
+        if (!perUser.tryAcquire(userId)) {
+            throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Limite de leituras por IA atingido. Tente mais tarde.")
+        }
+        if (!global.tryAcquire(Unit)) {
+            throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "O servidor atingiu o limite de leituras por IA nesta hora. Tente mais tarde.")
         }
     }
 }

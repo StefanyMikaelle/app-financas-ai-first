@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
+import com.fina.common.SlidingWindowLimiter
+import java.time.Duration
 import java.time.Instant
 
 data class RegisterRequest(
@@ -43,12 +45,15 @@ class AuthController(
     private val jwtEncoder: JwtEncoder,
     private val props: FinaProperties,
 ) {
+    private val failedLogins = SlidingWindowLimiter(10, Duration.ofMinutes(15))
+
     @GetMapping("/health")
     fun health() = mapOf("status" to "ok")
 
     @PostMapping("/auth/register")
     fun register(@Valid @RequestBody body: RegisterRequest): AuthResponse {
         val email = body.email.trim().lowercase()
+        if (body.password.toByteArray().size > 72) throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Senha muito longa (máx. 72 bytes).")
         if (users.findByEmail(email) != null) throw ResponseStatusException(HttpStatus.CONFLICT, "E-mail já cadastrado.")
         val user = users.save(AppUser(email = email, name = body.name.trim(), passwordHash = passwordEncoder.encode(body.password)!!))
         return issue(user)
@@ -56,8 +61,13 @@ class AuthController(
 
     @PostMapping("/auth/login")
     fun login(@Valid @RequestBody body: LoginRequest): AuthResponse {
-        val user = users.findByEmail(body.email.trim().lowercase())
+        val email = body.email.trim().lowercase()
+        if (failedLogins.isBlocked(email)) {
+            throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas. Tente novamente em 15 minutos.")
+        }
+        val user = users.findByEmail(email)
         if (user == null || !passwordEncoder.matches(body.password, user.passwordHash)) {
+            failedLogins.record(email)
             throw ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos.")
         }
         return issue(user)

@@ -12,6 +12,7 @@ data class FinaProperties(
 
     data class Ai(
         val requestsPerHour: Int = 60,
+        val globalRequestsPerHour: Int = 500,
         val maxRequestBytes: Long = 12_000_000,
         val maxTextChars: Int = 5_000,
         val maxImageBase64Chars: Int = 8_000_000,
