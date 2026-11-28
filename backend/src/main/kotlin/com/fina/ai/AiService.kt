@@ -93,11 +93,12 @@ class AiService(
     }
 
     private fun acquire(userId: Long) {
-        if (!global.tryAcquire(Unit)) {
+        val globalSlot = global.tryAcquire(Unit)
+        if (globalSlot == null) {
             throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "O servidor atingiu o limite de leituras por IA nesta hora. Tente mais tarde.")
         }
-        if (!perUser.tryAcquire(userId)) {
-            global.release(Unit)
+        if (perUser.tryAcquire(userId) == null) {
+            global.release(Unit, globalSlot)
             throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Limite de leituras por IA atingido. Tente mais tarde.")
         }
     }
