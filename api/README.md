@@ -16,6 +16,8 @@ cd api
 ./gradlew test           # testes unitários, de integração e cenários BDD
 ```
 
+Por segurança, o servidor só aceita conexões do próprio computador (`127.0.0.1`); para abrir na rede, use `SERVER_ADDRESS=0.0.0.0`.
+
 Console do banco: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:fina`, usuário `sa`, sem senha).
 Para subir com o banco vazio: `./gradlew bootRun --args='--fina.seed.enabled=false'`.
 
