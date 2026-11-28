@@ -79,5 +79,7 @@ describe('correções da revisão', () => {
     expect(maskSensitive('4111 1111 1111 1111 e cpf 123.456.789-09')).toBe(`${h} e cpf ${h}`);
     expect(maskSensitive('cpf 123 456 789 09')).toBe(`cpf ${h}`);
     expect(maskSensitive('gastei 1.234,56 dia 27/11/2026')).toBe('gastei 1.234,56 dia 27/11/2026');
+    expect(maskSensitive('gastei 150 27/11/2026')).toBe('gastei 150 27/11/2026');
+    expect(maskSensitive('cpf 123\u00a0456\u00a0789\u00a009')).toBe(`cpf ${h}`);
   });
 });

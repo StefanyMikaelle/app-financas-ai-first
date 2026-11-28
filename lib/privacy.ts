@@ -1,4 +1,4 @@
-const LONG_NUMBER = /\d(?:[ .\-/]?\d){10,}/g;
+const LONG_NUMBER = /\d(?:[\s.\-]?\d){10,}/g;
 
 export const HIDDEN_NUMBER = '[número oculto]';
 
