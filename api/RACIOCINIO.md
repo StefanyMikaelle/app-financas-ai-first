@@ -63,3 +63,26 @@ Testes desta etapa: `MoneyTest`, `InstallmentPlannerTest`, `GoalTest`, `RulesTes
 
 Testes desta etapa: `RegisterTransactionUseCaseTest`, `GoalUseCasesTest`, `ReadReceiptUseCaseTest` (MockK, sem Spring).
 Os nomes seguem o formato **dado / quando / então**, preparando o terreno para o BDD.
+
+## Etapa 4 — Adaptadores: banco H2, API REST e dados mockados
+
+**Objetivo:** ligar o núcleo ao mundo real (HTTP e banco) sem deixar o framework vazar para dentro dele.
+
+- **Entidades JPA separadas do domínio:** `TransactionEntity` e `GoalEntity` vivem em `adapter/persistence` e são
+  convertidas por funções `toDomain()` / `toEntity()`. O domínio continua sem `@Entity` e pode mudar sem migrar tabela.
+- **Valores em centavos no banco (`amount_cents`):** o mesmo raciocínio do `Money`, sem arredondamento no meio do caminho.
+- **`UseCaseConfig` monta tudo:** os casos de uso e as regras não têm anotações Spring. Um único arquivo de configuração cria
+  os beans. Se um dia trocarmos de framework, só esse arquivo e os adaptadores mudam.
+- **`MockReceiptReader`:** a "IA" desta versão. O mesmo conteúdo devolve sempre o mesmo recibo de exemplo (determinístico
+  para testes e demonstrações). Trocar por OpenAI/Azure é criar outro `ReceiptReader` — nenhum caso de uso muda (O e L).
+- **`MockDataSeeder`:** cria 3 meses de lançamentos (salário, aluguel, mercado, restaurante, transporte, assinatura), uma TV
+  em 10 parcelas e 2 metas, sempre relativos à data de hoje. Assim o painel nunca fica vazio na demonstração.
+- **Controllers finos:** só convertem JSON ↔ comando e escolhem o status HTTP. Repetição suspeita vira **409 Conflict**
+  com o lançamento existente; o cliente reenvia com `confirmDuplicate=true`.
+- **Erros padronizados (RFC 9457 / `ProblemDetail`):** 400 para formato inválido, 422 para regra de negócio quebrada,
+  404 para recurso inexistente. Mensagens em português, vindas das próprias regras do domínio.
+- **Validação em duas camadas:** Bean Validation (`@DecimalMin`, `@Size`, `@Max(72)`) barra lixo na porta de entrada; as
+  regras de negócio continuam no domínio, que é a fonte da verdade.
+
+Testes desta etapa (integração, aplicação inteira com H2): `TransactionApiIT`, `GoalAndReceiptApiIT`, `MockDataSeederIT`.
+Eles não usam mocks: passam por HTTP, controller, caso de uso, JPA e banco.
