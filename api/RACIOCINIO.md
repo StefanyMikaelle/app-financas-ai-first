@@ -18,3 +18,28 @@ acompanhar com `git log --reverse -- api/` e abrir o diff de cada passo.
   início força a pensar em testes desde o primeiro passo.
 - **`fina.seed.enabled`:** uma chave para ligar/desligar os dados mockados. Os testes de integração a desligam para controlar
   o próprio cenário.
+
+## Etapa 2 — Domínio puro (o coração do negócio)
+
+**Objetivo:** escrever as regras financeiras sem nenhuma dependência de Spring, banco ou HTTP.
+
+Comecei pelo domínio porque é onde mora o valor do produto e porque, sem framework, ele é testado em milissegundos.
+
+- **`Money` em centavos (`Long`):** `Double` erra em contas de dinheiro (`0.1 + 0.2 != 0.3`). Guardar centavos inteiros
+  elimina o problema. É uma `value class`, então não custa nada em memória e impede misturar "valor" com "número qualquer".
+- **`splitInto`:** R$ 100,00 em 3 vezes vira 33,34 + 33,33 + 33,33. A soma das parcelas sempre bate com o total;
+  os centavos que sobram vão para as primeiras parcelas, como fazem as lojas.
+- **`divideRoundingUp`:** no plano de metas arredondo para cima. Se arredondasse para baixo, quem seguisse o plano
+  chegaria ao prazo faltando centavos.
+- **Entidades validam a si mesmas (`init { require(...) }`):** é impossível criar um `Transaction` com valor zero ou uma
+  categoria de entrada num gasto. O erro aparece na origem, não três camadas depois.
+- **`Goal` imutável:** `deposit` devolve uma nova meta. Sem estado mutável compartilhado, as regras ficam previsíveis.
+- **Uma classe por regra (S do SOLID):** `CategorySuggester` (texto → categoria), `InstallmentPlanner` (lançamento →
+  parcelas), `DuplicateDetector` (é repetido?), `MonthlySummaryCalculator` (fechamento do mês). Cada uma tem um único
+  motivo para mudar.
+- **Aberto/fechado (O do SOLID):** para criar uma categoria nova basta adicionar uma linha no `enum Category` com as
+  palavras-chave; o `CategorySuggester` não muda.
+- **Casos de borda testados:** parcela que começa no dia 31 cai em 28/02; entrada nunca é parcelada; mais de 72 parcelas
+  é recusado; meta vencida com saldo faltando fica "atrasada".
+
+Testes desta etapa: `MoneyTest`, `InstallmentPlannerTest`, `GoalTest`, `RulesTest` (JUnit 5, sem Spring).
