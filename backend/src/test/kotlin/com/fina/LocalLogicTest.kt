@@ -41,6 +41,8 @@ class LocalLogicTest {
         val tv = LocalAi.parseSpokenTransaction("comprei TV 4K em 10x de 180 reais", today)
         assertEquals(BigDecimal("1800.00"), tv.amount)
         assertEquals(10, tv.installments)
+        assertEquals("Tv 4k", tv.description)
+        assertEquals("compras", tv.categoryId)
 
         val day = LocalAi.parseSpokenTransaction("dia 15 gastei 45 no mercado", today)
         assertEquals(LocalDate.of(2026, 11, 15), day.date)

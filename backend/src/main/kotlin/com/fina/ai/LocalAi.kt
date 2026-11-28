@@ -85,12 +85,13 @@ object LocalAi {
         val cleaned = text
             .replace(INSTALLMENT, " ")
             .replace(rx("\\b(anteontem|ontem|hoje|dia\\s+\\d{1,2})\\b"), " ")
-            .replace(rx("r?\\$?\\s*\\d+(?:[.,]\\d+)*\\s*(mil)?\\s*(reais|real|conto|contos|pila)?"), " ")
+            .replace(rx("r?\\$?\\s*\\d+(?:[.,]\\d+)*(?![\\p{L}\\d])\\s*(mil)?\\s*(reais|real|conto|contos|pila)?"), " ")
             .replace(Regex("\\s+"), " ")
             .trim()
         val subject = rx("\\b(?:no|na|nos|nas|em|com|de|do|da|pro|pra|para)\\s+(.+)$").find(cleaned)?.groupValues?.get(1)
         val description = capitalize(
             (subject ?: cleaned.replace(rx("\\b(gastei|paguei|comprei|recebi|ganhei)\\b"), ""))
+                .trim()
                 .replace(rx("^(o|a|os|as|um|uma)\\s+"), "")
                 .trim()
                 .ifEmpty { if (type == TransactionType.ENTRADA) "Entrada" else "Gasto" },

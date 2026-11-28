@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,7 @@ import com.fina.app.ui.CategoryPicker
 import com.fina.app.ui.SectionCard
 import com.fina.app.ui.brl
 import com.fina.app.ui.formatDate
+import com.fina.app.ui.formatQty
 import com.fina.app.ui.parseAmount
 import com.fina.app.ui.theme.Warning
 import kotlinx.coroutines.launch
@@ -93,7 +95,12 @@ private fun entriesOf(p: PendingCapture): List<EditableEntry> = when (p) {
 
 @Composable
 fun ConfirmScreen(vm: AppViewModel, onDone: () -> Unit, onCancel: () -> Unit) {
-    val pending = vm.pending ?: run { onCancel(); return }
+    // Captured once: vm.pending is cleared on save, which must not re-trigger onCancel mid-navigation.
+    val pending = remember { vm.pending }
+    if (pending == null) {
+        LaunchedEffect(Unit) { onCancel() }
+        return
+    }
     val entries = remember(pending) { mutableStateListOf<EditableEntry>().apply { addAll(entriesOf(pending)) } }
     var error by remember { mutableStateOf<String?>(null) }
     var info by remember { mutableStateOf<String?>(null) }
@@ -223,7 +230,7 @@ private fun EntryCard(e: EditableEntry, multiple: Boolean) {
         if (e.items.isNotEmpty()) {
             Column {
                 Text("Itens lidos", fontWeight = FontWeight.SemiBold)
-                e.items.forEach { Text("• ${it.name} × ${it.quantity} = ${brl(it.total)}", style = MaterialTheme.typography.bodySmall) }
+                e.items.forEach { Text("• ${it.name} × ${formatQty(it.quantity)} = ${brl(it.total)}", style = MaterialTheme.typography.bodySmall) }
             }
         }
     }

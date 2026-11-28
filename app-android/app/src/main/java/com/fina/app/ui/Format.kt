@@ -12,6 +12,9 @@ private val currency = NumberFormat.getCurrencyInstance(PT_BR)
 private val dateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 private val monthFormat = DateTimeFormatter.ofPattern("MMM/yy", PT_BR)
 
+fun formatQty(value: Double): String =
+    if (value % 1.0 == 0.0) value.toLong().toString() else value.toString().replace('.', ',')
+
 fun brl(value: Double): String = currency.format(value).replace('\u00a0', ' ')
 fun formatDate(iso: String): String = runCatching { LocalDate.parse(iso.take(10)).format(dateFormat) }.getOrDefault(iso)
 fun monthLabel(key: String): String = runCatching { YearMonth.parse(key).format(monthFormat) }.getOrDefault(key)

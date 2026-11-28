@@ -21,7 +21,7 @@ object Categories {
         Category("educacao", "Educação", S, listOf("escola", "faculdade", "curso", "livro", "livraria", "mensalidade", "udemy", "alura")),
         Category("lazer", "Lazer", S, listOf("cinema", "show", "ingresso", "viagem", "hotel", "parque", "teatro", "balada")),
         Category("assinaturas", "Assinaturas", S, listOf("netflix", "spotify", "disney", "prime", "hbo", "max", "youtube", "icloud", "google one", "assinatura", "globoplay")),
-        Category("compras", "Compras", S, listOf("loja", "shopping", "amazon", "mercado livre", "shopee", "magalu", "renner", "roupa", "sapato", "eletronico")),
+        Category("compras", "Compras", S, listOf("loja", "shopping", "amazon", "mercado livre", "shopee", "magalu", "renner", "roupa", "sapato", "tenis", "eletronico", "eletrodomestico", "tv", "televisao", "celular", "notebook", "geladeira", "fogao", "presente")),
         Category("outros", "Outros", S, emptyList()),
         Category("salario", "Salário", E, listOf("salario", "pagamento", "holerite", "pro labore", "pro-labore")),
         Category("outras_entradas", "Outras entradas", E, listOf("pix recebido", "recebi", "freela", "reembolso", "venda", "rendimento")),
@@ -37,10 +37,14 @@ object Categories {
 
     fun sanitize(id: String?, type: TransactionType) = if (isValid(id)) id!! else fallback(type)
 
+    /** Short keywords ("tv") must start a word so they don't match inside other words. */
+    private fun matches(haystack: String, keyword: String) =
+        if (keyword.length <= 3) Regex("\\b${Regex.escape(keyword)}\\b").containsMatchIn(haystack) else haystack.contains(keyword)
+
     fun suggest(text: String, type: TransactionType, rules: List<CategoryRule> = emptyList()): String {
         val haystack = " ${normalizeText(text)} "
         rules.firstOrNull { haystack.contains(normalizeText(it.pattern).trim()) }?.let { return it.categoryId }
-        return all.firstOrNull { c -> c.type == type && c.keywords.any { haystack.contains(normalizeText(it)) } }?.id
+        return all.firstOrNull { c -> c.type == type && c.keywords.any { matches(haystack, normalizeText(it)) } }?.id
             ?: fallback(type)
     }
 }

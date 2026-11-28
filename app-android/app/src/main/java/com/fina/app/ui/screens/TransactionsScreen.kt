@@ -35,6 +35,7 @@ import com.fina.app.ui.CategoryPicker
 import com.fina.app.ui.SectionCard
 import com.fina.app.ui.brl
 import com.fina.app.ui.formatDate
+import com.fina.app.ui.formatQty
 import com.fina.app.ui.parseAmount
 import com.fina.app.ui.theme.Expense
 import com.fina.app.ui.theme.Income
@@ -77,7 +78,7 @@ fun TransactionsScreen(vm: AppViewModel) {
                 Column {
                     Text("${brl(t.amount)} em ${formatDate(t.date)}")
                     t.merchant?.let { Text("Estabelecimento: $it") }
-                    t.items.forEach { Text("• ${it.name} (${it.quantity}) ${brl(it.total)}", style = MaterialTheme.typography.bodySmall) }
+                    t.items.forEach { Text("• ${it.name} (${formatQty(it.quantity)}) ${brl(it.total)}", style = MaterialTheme.typography.bodySmall) }
                 }
             },
             confirmButton = {

@@ -2,6 +2,8 @@ package com.fina.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -10,8 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -48,10 +48,11 @@ fun AiBadge(mode: String, confidence: Double? = null) {
     AssistChip(onClick = {}, label = { Text(label + (confidence?.let { " · ${(it * 100).toInt()}%" } ?: "")) })
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CategoryPicker(type: String, selected: String, onSelect: (String) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        items(CategoriesUi.forType(type)) { c ->
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        CategoriesUi.forType(type).forEach { c ->
             FilterChip(selected = c.id == selected, onClick = { onSelect(c.id) }, label = { Text(c.label) })
         }
     }

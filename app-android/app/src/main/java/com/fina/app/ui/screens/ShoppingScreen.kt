@@ -38,6 +38,7 @@ import com.fina.app.data.UpdateItemRequest
 import com.fina.app.ui.AiBadge
 import com.fina.app.ui.SectionCard
 import com.fina.app.ui.brl
+import com.fina.app.ui.formatQty
 import com.fina.app.ui.theme.Expense
 import kotlinx.coroutines.launch
 
@@ -114,9 +115,8 @@ fun ShoppingScreen(vm: AppViewModel) {
                     scope.launch { runCatching { vm.api.updateShoppingItem(item.id, UpdateItemRequest(purchased = checked)) }; vm.changed() }
                 })
                 Column(Modifier.weight(1f)) {
-                    val qty = if (item.quantity % 1.0 == 0.0) item.quantity.toInt().toString() else item.quantity.toString()
                     Text(
-                        "${item.name} · $qty ${item.unit ?: ""}",
+                        "${item.name} · ${formatQty(item.quantity)} ${item.unit ?: ""}".trim(),
                         textDecoration = if (item.purchased) TextDecoration.LineThrough else null,
                     )
                     val price = item.paidPrice?.let { "Pago ${brl(it)}" } ?: item.estimatedPrice?.let { "≈ ${brl(it)}" } ?: "Sem estimativa"
