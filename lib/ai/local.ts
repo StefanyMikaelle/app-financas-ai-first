@@ -28,14 +28,18 @@ function capitalize(text: string) {
 
 const AMOUNT_PATTERN = /(r\$\s*)?(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)\s*(mil\b)?\s*(reais|real|conto|contos|pila)?/g;
 
+const INSTALLMENT_PATTERN = /em\s+(\d{1,2})\s*(?:x|vezes|parcelas)(?:\s+de\s+(?:r\$\s*)?(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)\s*(?:reais|real)?)?/;
+
 function extractAmount(text: string) {
+  const installment = text.match(INSTALLMENT_PATTERN);
   const withoutDates = text
-    .replace(/em\s+\d{1,2}\s*(?:x|vezes|parcelas)/g, ' ')
+    .replace(new RegExp(INSTALLMENT_PATTERN.source, 'g'), ' ')
     .replace(/\bdia\s+\d{1,2}\b/g, ' ')
     .replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, ' ');
   const matches = [...withoutDates.matchAll(AMOUNT_PATTERN)];
   const match = matches.find((m) => m[1] || m[3] || m[4]) ?? matches[0];
   if (match) return (parseAmount(match[2]) ?? 0) * (match[3] ? 1000 : 1);
+  if (installment?.[2]) return Math.round(Number(installment[1]) * (parseAmount(installment[2]) ?? 0) * 100) / 100;
   return spelledAmount(withoutDates);
 }
 
@@ -47,9 +51,10 @@ function spelledAmount(text: string) {
     if (NUMBER_WORDS[word] !== undefined) {
       current += NUMBER_WORDS[word];
       started = true;
-    } else if (word === 'mil' && started) {
+    } else if (word === 'mil') {
       total += (current || 1) * 1000;
       current = 0;
+      started = true;
     } else if (word === 'e' && started) {
       continue;
     } else if (started) {
