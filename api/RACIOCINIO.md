@@ -43,3 +43,23 @@ Comecei pelo domínio porque é onde mora o valor do produto e porque, sem frame
   é recusado; meta vencida com saldo faltando fica "atrasada".
 
 Testes desta etapa: `MoneyTest`, `InstallmentPlannerTest`, `GoalTest`, `RulesTest` (JUnit 5, sem Spring).
+
+## Etapa 3 — Casos de uso e portas (arquitetura hexagonal)
+
+**Objetivo:** orquestrar as regras do domínio para cada ação do usuário, ainda sem Spring.
+
+- **Um caso de uso por ação (S):** `RegisterTransactionUseCase`, `ListTransactionsUseCase`, `MonthlySummaryUseCase`,
+  `CreateGoalUseCase`, `DepositToGoalUseCase`, `ListGoalsUseCase`, `ReadReceiptUseCase`. Um controller nunca tem regra.
+- **Portas (D):** os casos de uso dependem das interfaces `TransactionRepository`, `GoalRepository` e `ReceiptReader`,
+  não do JPA nem de um provedor de IA. Quem implementa é a camada de adaptadores (etapa 4).
+- **Interfaces pequenas (I):** cada porta tem só os métodos que algum caso de uso usa. `ReceiptReader` tem um método só.
+- **Substituição (L):** qualquer implementação de `ReceiptReader` (mock, OpenAI, Azure) funciona no lugar da outra, porque o
+  contrato é só "conteúdo → leitura". Os testes provam isso passando um lambda.
+- **Resultado selado em vez de exceção:** registrar pode dar `Saved` ou `DuplicateSuspected`. Repetição não é erro; é uma
+  pergunta ao usuário ("salvar mesmo assim?"). O `when` do Kotlin obriga o controller a tratar os dois casos.
+- **Confirmação antes de salvar:** `ReadReceiptUseCase` só devolve sugestão; nada vai para o banco sem o usuário confirmar.
+  É uma regra de produto que ficou explícita no código e num teste.
+- **`Clock` injetado:** "hoje" vem de fora. Assim os testes fixam a data e o plano de metas é determinístico.
+
+Testes desta etapa: `RegisterTransactionUseCaseTest`, `GoalUseCasesTest`, `ReadReceiptUseCaseTest` (MockK, sem Spring).
+Os nomes seguem o formato **dado / quando / então**, preparando o terreno para o BDD.
