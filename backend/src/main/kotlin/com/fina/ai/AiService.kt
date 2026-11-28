@@ -61,10 +61,11 @@ class AiService(
         val history = transactions.list(userId)
         fun dup(amount: java.math.BigDecimal, date: LocalDate, name: String?): FinTransaction? =
             TransactionService.findDuplicate(history, amount, date, name)
-        /** Also compares against one installment, since saved purchases are stored per installment. */
+        val savedInstallments = history.filter { it.installmentTotal != null }
+        /** Also compares one installment against saved installment purchases (stored per installment). */
         fun dupAny(amount: BigDecimal, installments: Int?, date: LocalDate, name: String?) =
             dup(amount, date, name) ?: installments?.takeIf { it > 1 }?.let {
-                dup(amount.divide(BigDecimal(it), 2, RoundingMode.HALF_UP), date, name)
+                TransactionService.findDuplicate(savedInstallments, amount.divide(BigDecimal(it), 2, RoundingMode.HALF_UP), date, name)
             }
         fun learned(text: String, type: com.fina.finance.TransactionType, fallback: String): String {
             val suggested = Categories.suggest(text, type, rules)
@@ -92,11 +93,12 @@ class AiService(
     }
 
     private fun acquire(userId: Long) {
-        if (!perUser.tryAcquire(userId)) {
-            throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Limite de leituras por IA atingido. Tente mais tarde.")
-        }
         if (!global.tryAcquire(Unit)) {
             throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "O servidor atingiu o limite de leituras por IA nesta hora. Tente mais tarde.")
+        }
+        if (!perUser.tryAcquire(userId)) {
+            global.release(Unit)
+            throw ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Limite de leituras por IA atingido. Tente mais tarde.")
         }
     }
 }
