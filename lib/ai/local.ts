@@ -28,7 +28,7 @@ function capitalize(text: string) {
 
 const AMOUNT_PATTERN = /(r\$\s*)?(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)\s*(mil\b)?\s*(reais|real|conto|contos|pila)?/g;
 
-const INSTALLMENT_PATTERN = /em\s+(\d{1,2})\s*(?:x|vezes|parcelas)(?:\s+de\s+(?:r\$\s*)?(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)\s*(?:reais|real)?)?/;
+const INSTALLMENT_PATTERN = /em\s+(\d{1,2})\s*(?:x|vezes|parcelas)(?:\s+de\s+(?:r\$\s*)?(\d+(?:[.,]\d{3})*(?:[.,]\d{1,2})?)\s*(mil\b)?\s*(?:reais|real)?)?/;
 
 function extractAmount(text: string) {
   const installment = text.match(INSTALLMENT_PATTERN);
@@ -37,9 +37,14 @@ function extractAmount(text: string) {
     .replace(/\bdia\s+\d{1,2}\b/g, ' ')
     .replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, ' ');
   const matches = [...withoutDates.matchAll(AMOUNT_PATTERN)];
-  const match = matches.find((m) => m[1] || m[3] || m[4]) ?? matches[0];
-  if (match) return (parseAmount(match[2]) ?? 0) * (match[3] ? 1000 : 1);
-  if (installment?.[2]) return Math.round(Number(installment[1]) * (parseAmount(installment[2]) ?? 0) * 100) / 100;
+  const toValue = (m: RegExpMatchArray) => (parseAmount(m[2]) ?? 0) * (m[3] ? 1000 : 1);
+  const marked = matches.find((m) => m[1] || m[3] || m[4]);
+  if (marked) return toValue(marked);
+  if (installment?.[2]) {
+    const perInstallment = (parseAmount(installment[2]) ?? 0) * (installment[3] ? 1000 : 1);
+    return Math.round(Number(installment[1]) * perInstallment * 100) / 100;
+  }
+  if (matches[0]) return toValue(matches[0]);
   return spelledAmount(withoutDates);
 }
 
