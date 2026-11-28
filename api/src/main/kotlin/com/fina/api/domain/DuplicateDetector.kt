@@ -9,10 +9,17 @@ class DuplicateDetector(private val dayTolerance: Long = 3) {
         val firstAmount = candidate.amount.splitInto(candidate.installments).first()
         return existing.firstOrNull { t ->
             t.type == candidate.type &&
-                (t.amount == candidate.amount || (t.installment != null && t.amount == firstAmount)) &&
+                (t.amount == candidate.amount || t.amount == firstAmount || sameInstallmentTotal(t, candidate.amount)) &&
                 abs(ChronoUnit.DAYS.between(t.date, candidate.date)) <= dayTolerance &&
                 similar(t.description, candidate.description)
         }
+    }
+
+    /** Parcelas guardam só o próprio valor; o total original difere de valor×n em menos de n centavos. */
+    private fun sameInstallmentTotal(t: Transaction, total: Money): Boolean {
+        val n = t.installment?.total ?: return false
+        val diff = total.cents - t.amount.cents * n
+        return diff in -(n - 1).toLong()..(n - 1).toLong()
     }
 
     private fun similar(a: String, b: String): Boolean {
