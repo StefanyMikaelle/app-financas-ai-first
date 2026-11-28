@@ -41,6 +41,8 @@ export function TransactionForm({
     setCategoryId(t === 'entrada' ? 'outras_entradas' : 'outros');
   };
 
+  const parcelas = Math.max(1, parseInt(installments, 10) || 1);
+
   const submit = () => {
     const value = parseAmount(amount);
     if (!value || value <= 0) return setError('Informe um valor maior que zero.');
@@ -54,12 +56,11 @@ export function TransactionForm({
       description: description.trim(),
       merchant: initial?.merchant,
       categoryId,
-      installments: Math.max(1, Number(installments) || 1),
+      installments: parcelas,
     });
   };
 
   const total = parseAmount(amount) ?? 0;
-  const parcelas = Math.max(1, Number(installments) || 1);
 
   return (
     <View style={{ gap: 12 }}>
