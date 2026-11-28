@@ -1,5 +1,6 @@
 package com.fina.api.domain
 
+import java.util.UUID
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 import java.time.YearMonth
@@ -40,6 +41,8 @@ class RulesTest {
         val again = TransactionDraft(TransactionType.EXPENSE, Money.of("100.00"), day, "Tv 4k", Category.SHOPPING, 12)
         assertNotNull(DuplicateDetector().findDuplicate(again, tv.take(1)))
         assertNull(DuplicateDetector().findDuplicate(again.copy(amount = Money.of("101.00")), tv.take(1)))
+        val firstPaymentAlone = Transaction(UUID.randomUUID(), TransactionType.EXPENSE, Money.of("33.34"), day, "Tv 4k", Category.SHOPPING, null)
+        assertNotNull(DuplicateDetector().findDuplicate(again.copy(installments = 3), listOf(firstPaymentAlone)))
         val newPurchaseNearSecondInstallment = again.copy(date = tv[1].date, installments = 1)
         assertNull(DuplicateDetector().findDuplicate(newPurchaseNearSecondInstallment, listOf(tv[1])))
     }
