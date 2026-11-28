@@ -19,7 +19,8 @@ export default function HomeScreen() {
   const months = lastMonths(currentMonth, 4).reverse();
 
   const totals = summarize(state.transactions, month);
-  const allTime = summarize(state.transactions);
+  const today = todayISO();
+  const allTime = summarize(state.transactions.filter((t) => t.date <= today));
   const slices = useMemo(() => spendingByCategory(state.transactions, month), [state.transactions, month]);
   const series = useMemo(() => monthlySeries(state.transactions, month), [state.transactions, month]);
   const insights = useMemo(() => monthlyInsights(state.transactions, month), [state.transactions, month]);
