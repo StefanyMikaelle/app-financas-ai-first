@@ -16,11 +16,11 @@ enum class Category(val label: String, val type: TransactionType, private val ke
     SALARY("Salário", TransactionType.INCOME, listOf("salario", "pagamento", "holerite")),
     OTHER_INCOME("Outras entradas", TransactionType.INCOME, listOf("pix recebido", "reembolso", "venda*"));
 
-    /** Palavra inteira; com `*` no fim, vale como prefixo ("atacad*" casa com "atacadao"). */
+    /** Palavra inteira, aceitando plural; com `*` no fim, vale como prefixo ("atacad*" casa com "atacadao"). */
     fun matches(normalizedText: String) = keywords.any { keyword ->
         val prefix = keyword.endsWith("*")
         val word = Regex.escape(keyword.removeSuffix("*"))
-        Regex(if (prefix) "(^|\\W)$word" else "(^|\\W)$word($|\\W)").containsMatchIn(normalizedText)
+        Regex(if (prefix) "(^|\\W)$word" else "(^|\\W)$word(s|es)?($|\\W)").containsMatchIn(normalizedText)
     }
 
     companion object {

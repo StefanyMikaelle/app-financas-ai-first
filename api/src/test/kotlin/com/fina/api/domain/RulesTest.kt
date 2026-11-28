@@ -22,6 +22,8 @@ class RulesTest {
         assertEquals(Category.OTHER_EXPENSE, s.suggest("Barbearia do Zé", TransactionType.EXPENSE))
         assertEquals(Category.MARKET, s.suggest("Atacadão", TransactionType.EXPENSE))
         assertEquals(Category.LEISURE, s.suggest("Bar do Juca", TransactionType.EXPENSE))
+        assertEquals(Category.EDUCATION, s.suggest("Livros da faculdade", TransactionType.EXPENSE))
+        assertEquals(Category.HEALTH, s.suggest("Consultas", TransactionType.EXPENSE))
     }
 
     @Test
