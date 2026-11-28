@@ -21,6 +21,23 @@ describe('correções da revisão', () => {
     expect(parseSpokenTransaction('gastei dois mil e quinhentos no aluguel', today).amount).toBe(2500);
   });
 
+  it('valor da parcela vira total e mil sozinho conta', () => {
+    const tx = parseSpokenTransaction('Paguei 180 em 3x de 60 reais', today);
+    expect(tx.amount).toBe(180);
+    expect(parseSpokenTransaction('comprei uma tv em 10x de 150 reais', today).amount).toBe(1500);
+    expect(parseSpokenTransaction('Paguei mil e quatrocentos de aluguel', today).amount).toBe(1400);
+  });
+
+  it('decimal com zero à esquerda não é milhar', () => {
+    expect(parseAmount('0.500')).toBe(0.5);
+  });
+
+  it('meta: anos e aportes mensais não viram valor', () => {
+    expect(parseGoalText('Quero comprar um notebook de 2000 em 6 meses', today).targetAmount).toBe(2000);
+    expect(parseGoalText('Quero comprar um notebook de 3000 até julho de 2027', today).targetAmount).toBe(3000);
+    expect(parseGoalText('notebook de 3000 poupando 500 reais por mês', today).targetAmount).toBe(3000);
+  });
+
   it('não confunde o dia com o valor', () => {
     const tx = parseSpokenTransaction('Dia 15 gastei 45 reais no Uber', today);
     expect(tx.amount).toBe(45);
@@ -50,7 +67,9 @@ describe('correções da revisão', () => {
   });
 
   it('mascara cartão de 15 dígitos e CPF com espaços', () => {
-    expect(maskSensitive('cartão 3782 822463 10005')).toBe('cartão **** **** **** 0005');
+    expect(maskSensitive('cartão 378282246310005')).toBe('cartão **** **** **** 0005');
+    expect(maskSensitive('cartão 3782 822463 10005')).not.toMatch(/822463|10005/);
+    expect(maskSensitive('loja 12 12345678909')).not.toMatch(/8909/);
     expect(maskSensitive('cpf 123 456 789 09')).toBe('cpf ***.***.***-**');
   });
 });
