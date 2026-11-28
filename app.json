@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "app-financas-ai-first",
+    "name": "Fina - Finanças AI First",
     "slug": "app-financas-ai-first",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "appfinancasaifirst",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true
     },
@@ -32,6 +32,13 @@
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O Fina usa suas fotos para ler recibos, faturas e listas de compras.",
+          "cameraPermission": "O Fina usa a câmera para fotografar recibos, faturas e listas de compras."
         }
       ]
     ],
