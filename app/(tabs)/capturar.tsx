@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Platform, Text } from 'react-native';
 
 import { Icon } from '@/components/Icon';
+import { VoiceInput } from '@/components/VoiceInput';
 import { Button, Card, Chip, Muted, Row, Screen, Subtitle } from '@/components/ui';
 import { palette } from '@/constants/Colors';
 import { runAi } from '@/lib/ai/client';
@@ -17,6 +18,7 @@ export default function CaptureScreen() {
   const [kind, setKind] = useState<DocKind>('receipt');
   const [loading, setLoading] = useState<'foto' | 'imagem' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [voiceLoading, setVoiceLoading] = useState(false);
 
   const process = async (source: 'foto' | 'imagem') => {
     setError(null);
@@ -46,10 +48,53 @@ export default function CaptureScreen() {
     }
   };
 
+  const processSpeech = async (text: string) => {
+    setError(null);
+    setVoiceLoading(true);
+    try {
+      const { mode, data } = await runAi('spoken-transaction', { text });
+      if (!data.amount) return setError('Não encontrei o valor. Ex.: "gastei 45 reais no Uber ontem".');
+      setPendingCapture({
+        mode,
+        source: 'voz',
+        extraction: {
+          kind: 'receipt',
+          type: data.type,
+          merchant: data.description,
+          description: data.description,
+          date: data.date,
+          total: data.amount,
+          categoryId: data.categoryId,
+          installments: data.installments,
+          items: [],
+          confidence: data.confidence,
+        },
+      });
+      router.push('/confirmar');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível entender.');
+    } finally {
+      setVoiceLoading(false);
+    }
+  };
+
   return (
     <Screen>
       <Card>
-        <Subtitle>O que você vai enviar?</Subtitle>
+        <Row>
+          <Icon name="mic" color={palette.primary} />
+          <Subtitle>Falar ou digitar um lançamento</Subtitle>
+        </Row>
+        <VoiceInput
+          placeholder='Ex.: "gastei 45 reais no Uber ontem" ou "recebi 3 mil de salário"'
+          submitLabel="Entender com IA"
+          loading={voiceLoading}
+          onSubmit={processSpeech}
+          testID="input-voz"
+        />
+      </Card>
+      <Card>
+        <Subtitle>Foto de recibo ou fatura</Subtitle>
         <Row>
           <Chip label="Recibo / cupom / comprovante" selected={kind === 'receipt'} onPress={() => setKind('receipt')} />
           <Chip label="Fatura do cartão" selected={kind === 'invoice'} onPress={() => setKind('invoice')} />
