@@ -26,6 +26,8 @@ describe('correções da revisão', () => {
     expect(tx.amount).toBe(180);
     expect(parseSpokenTransaction('comprei uma tv em 10x de 150 reais', today).amount).toBe(1500);
     expect(parseSpokenTransaction('Paguei mil e quatrocentos de aluguel', today).amount).toBe(1400);
+    expect(parseSpokenTransaction('comprei uma TV 4K em 10x de 180 reais', today).amount).toBe(1800);
+    expect(parseSpokenTransaction('paguei em 3 vezes de 2 mil reais', today).amount).toBe(6000);
   });
 
   it('decimal com zero à esquerda não é milhar', () => {
@@ -36,6 +38,8 @@ describe('correções da revisão', () => {
     expect(parseGoalText('Quero comprar um notebook de 2000 em 6 meses', today).targetAmount).toBe(2000);
     expect(parseGoalText('Quero comprar um notebook de 3000 até julho de 2027', today).targetAmount).toBe(3000);
     expect(parseGoalText('notebook de 3000 poupando 500 reais por mês', today).targetAmount).toBe(3000);
+    expect(parseGoalText('notebook de 1500 até julho/2027', today).targetAmount).toBe(1500);
+    expect(parseGoalText('notebook até 2000 reais em 6 meses', today).targetAmount).toBe(2000);
   });
 
   it('não confunde o dia com o valor', () => {
@@ -70,6 +74,8 @@ describe('correções da revisão', () => {
     expect(maskSensitive('cartão 378282246310005')).toBe('cartão **** **** **** 0005');
     expect(maskSensitive('cartão 3782 822463 10005')).not.toMatch(/822463|10005/);
     expect(maskSensitive('loja 12 12345678909')).not.toMatch(/8909/);
+    expect(maskSensitive('cartão 3782 822463 10005')).toBe('cartão **** **** **** 0005');
+    expect(maskSensitive('4111 1111 1111 1111 e cpf 123.456.789-09')).toBe('**** **** **** 1111 e cpf ***.***.***-**');
     expect(maskSensitive('cpf 123 456 789 09')).toBe('cpf ***.***.***-**');
   });
 });
