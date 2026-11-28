@@ -97,8 +97,10 @@ class ShoppingService(
     @Transactional
     fun reconcile(userId: Long, receiptItems: List<ReceiptItem>): Int {
         var count = 0
+        val remaining = receiptItems.toMutableList()
         for (item in list(userId).filter { !it.purchased }) {
-            val match = receiptItems.firstOrNull { ShoppingMatch.namesMatch(it.name, item.name) } ?: continue
+            val match = remaining.firstOrNull { ShoppingMatch.namesMatch(it.name, item.name) } ?: continue
+            remaining.remove(match)
             item.purchased = true
             item.paidPrice = match.total
             count++
