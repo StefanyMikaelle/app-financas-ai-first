@@ -16,7 +16,7 @@ export function DonutChart({ data, size = 180, stroke = 28 }: { data: CategorySl
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 }}>
       <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={size} height={size}>
-          <G rotation={-90} origin={`${size / 2}, ${size / 2}`}>
+          <G transform={`rotate(-90 ${size / 2} ${size / 2})`}>
             <Circle cx={size / 2} cy={size / 2} r={radius} stroke={palette.border} strokeWidth={stroke} fill="none" />
             {total > 0 &&
               data.map((slice) => {
