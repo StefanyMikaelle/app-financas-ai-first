@@ -38,7 +38,7 @@ export function uid() {
 export function parseAmount(text: string): number | null {
   const cleaned = text.replace(/[^\d,.-]/g, '');
   if (!cleaned) return null;
-  const normalized = cleaned.includes(',')
+  const normalized = cleaned.includes(',') || /^-?\d{1,3}(\.\d{3})+$/.test(cleaned)
     ? cleaned.replace(/\./g, '').replace(',', '.')
     : cleaned;
   const value = Number(normalized);
