@@ -49,6 +49,7 @@ function RootLayoutNav() {
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="novo" options={{ presentation: 'modal', title: 'Novo lançamento' }} />
+          <Stack.Screen name="confirmar" options={{ presentation: 'modal', title: 'Confirmar lançamento' }} />
         </Stack>
       </ThemeProvider>
     </StoreProvider>
