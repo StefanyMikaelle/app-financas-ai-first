@@ -16,6 +16,16 @@ cd api
 ./gradlew test           # testes unitários, de integração e cenários BDD
 ```
 
+No Windows, use `gradlew.bat bootRun` (ou `.\gradlew bootRun` no PowerShell).
+
+### No IntelliJ IDEA
+
+1. Baixe o branch `devin/1795898696-backend-v1-mock` (o `main` ainda não tem o código).
+2. **File → Open** e escolha a pasta `api` (não a raiz do repositório). Confirme "Trust Project".
+3. Espere o Gradle sincronizar. Se faltar o Java 17, o Gradle baixa sozinho.
+4. Abra `src/main/kotlin/com/fina/api/FinaApiApplication.kt` e clique no ▶ verde ao lado de `fun main`.
+5. Teste em http://localhost:8080/api/summary.
+
 Por segurança, o servidor só aceita conexões do próprio computador (`127.0.0.1`); para abrir na rede, use `SERVER_ADDRESS=0.0.0.0`.
 
 Console do banco: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:fina`, usuário `sa`, sem senha).
