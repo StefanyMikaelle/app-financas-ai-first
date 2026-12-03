@@ -56,6 +56,8 @@ class ApiContractTest {
         assertNull(parseAmount("R$ 45,90."))
         assertNull(parseAmount("1,234."))
         assertNull(parseAmount("1,234"))
+        assertNull(parseAmount("0.125"))
+        assertNull(parseAmount("0,125.00"))
         assertEquals(45.9, parseAmount("R$\u00A045,90")!!, 0.0)
         assertNull(parseAmount("1.2.3,4.5"))
     }

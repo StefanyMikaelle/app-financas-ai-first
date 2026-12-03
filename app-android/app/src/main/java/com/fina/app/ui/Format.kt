@@ -27,8 +27,8 @@ fun monthLabel(month: YearMonth): String = month.format(monthFormat).replaceFirs
 fun shortMonthLabel(month: YearMonth): String = month.format(shortMonthFormat)
 
 private val PLAIN_AMOUNT = Regex("^\\d+([.,]\\d{1,2})?$")
-private val BR_GROUPED = Regex("^\\d{1,3}(\\.\\d{3})+(,\\d{1,2})?$")
-private val US_GROUPED = Regex("^\\d{1,3}(,\\d{3})+\\.\\d{1,2}$")
+private val BR_GROUPED = Regex("^[1-9]\\d{0,2}(\\.\\d{3})+(,\\d{1,2})?$")
+private val US_GROUPED = Regex("^[1-9]\\d{0,2}(,\\d{3})+\\.\\d{1,2}$")
 
 /**
  * Aceita "45,9", "45.90", "1500", "1.500,90" e "1,234.56" (com ou sem "R$").
