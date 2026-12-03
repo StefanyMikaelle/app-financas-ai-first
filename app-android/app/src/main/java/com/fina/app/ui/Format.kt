@@ -31,7 +31,7 @@ fun shortMonthLabel(month: YearMonth): String = month.format(shortMonthFormat)
  * Com vírgula e ponto juntos, o último é o separador decimal. Negativos e textos com letras são rejeitados (null).
  */
 fun parseAmount(text: String): Double? {
-    val cleaned = text.trim().removePrefix("R$").replace(" ", "")
+    val cleaned = text.replace(Regex("[\\s\u00A0\u202F]"), "").removePrefix("R$").trimEnd('.', ',')
     if (cleaned.isEmpty() || !Regex("^[\\d,.]+$").matches(cleaned)) return null
     val decimal = when {
         cleaned.contains(',') && cleaned.contains('.') -> if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) ',' else '.'
