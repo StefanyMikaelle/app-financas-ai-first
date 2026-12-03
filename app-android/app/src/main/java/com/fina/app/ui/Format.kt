@@ -26,22 +26,22 @@ fun formatDate(iso: String): String = runCatching { LocalDate.parse(iso.take(10)
 fun monthLabel(month: YearMonth): String = month.format(monthFormat).replaceFirstChar { it.uppercase(PT_BR) }
 fun shortMonthLabel(month: YearMonth): String = month.format(shortMonthFormat)
 
+private val PLAIN_AMOUNT = Regex("^\\d+([.,]\\d{1,2})?$")
+private val BR_GROUPED = Regex("^\\d{1,3}(\\.\\d{3})+(,\\d{1,2})?$")
+private val US_GROUPED = Regex("^\\d{1,3}(,\\d{3})+\\.\\d{1,2}$")
+
 /**
- * "1.500,90", "1,234.56", "45.90" ou "45,9" → número com no máximo 2 casas.
- * Com vírgula e ponto juntos, o último é o separador decimal. Negativos e textos com letras são rejeitados (null).
+ * Aceita "45,9", "45.90", "1500", "1.500,90" e "1,234.56" (com ou sem "R$").
+ * Qualquer outro formato (negativo, separador sobrando, 3+ casas) é rejeitado com null para não salvar um valor errado.
  */
 fun parseAmount(text: String): Double? {
-    val cleaned = text.replace(Regex("[\\s\u00A0\u202F]"), "").removePrefix("R$").trimEnd('.', ',')
-    if (cleaned.isEmpty() || !Regex("^[\\d,.]+$").matches(cleaned)) return null
-    val decimal = when {
-        cleaned.contains(',') && cleaned.contains('.') -> if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) ',' else '.'
-        cleaned.contains(',') -> ','
-        Regex("^[1-9]\\d{0,2}(\\.\\d{3})+$").matches(cleaned) -> null
-        else -> '.'
+    val cleaned = text.replace(Regex("[\\s\u00A0\u202F]"), "").removePrefix("R$")
+    val normalized = when {
+        PLAIN_AMOUNT.matches(cleaned) -> cleaned.replace(',', '.')
+        BR_GROUPED.matches(cleaned) -> cleaned.replace(".", "").replace(',', '.')
+        US_GROUPED.matches(cleaned) -> cleaned.replace(",", "")
+        else -> return null
     }
-    val thousands = if (decimal == ',') '.' else ','
-    val normalized = cleaned.replace(thousands.toString(), "").let { if (decimal == null) it.replace(".", "") else it.replace(decimal, '.') }
-    if (normalized.count { it == '.' } > 1) return null
     return normalized.toBigDecimalOrNull()?.setScale(2, RoundingMode.HALF_UP)?.toDouble()
 }
 

@@ -47,13 +47,15 @@ class ApiContractTest {
     @Test fun `converte valores digitados`() {
         assertEquals(1500.9, parseAmount("1.500,90")!!, 0.0)
         assertEquals(45.9, parseAmount("45.90")!!, 0.0)
-        assertEquals(10.01, parseAmount("10,005")!!, 0.0)
+        assertNull(parseAmount("10,005"))
         assertNull(parseAmount("abc"))
         assertEquals(1234.56, parseAmount("1,234.56")!!, 0.0)
         assertEquals(1500.0, parseAmount("1.500")!!, 0.0)
         assertEquals(45.9, parseAmount("R$ 45,90")!!, 0.0)
         assertNull(parseAmount("-45,90"))
-        assertEquals(45.9, parseAmount("R$ 45,90.")!!, 0.0)
+        assertNull(parseAmount("R$ 45,90."))
+        assertNull(parseAmount("1,234."))
+        assertNull(parseAmount("1,234"))
         assertEquals(45.9, parseAmount("R$\u00A045,90")!!, 0.0)
         assertNull(parseAmount("1.2.3,4.5"))
     }
