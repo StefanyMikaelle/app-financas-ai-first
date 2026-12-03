@@ -26,13 +26,23 @@ fun formatDate(iso: String): String = runCatching { LocalDate.parse(iso.take(10)
 fun monthLabel(month: YearMonth): String = month.format(monthFormat).replaceFirstChar { it.uppercase(PT_BR) }
 fun shortMonthLabel(month: YearMonth): String = month.format(shortMonthFormat)
 
-/** "1.500,90", "45.90" ou "45,9" → 1500.9 / 45.9, com no máximo 2 casas. */
+/**
+ * "1.500,90", "1,234.56", "45.90" ou "45,9" → número com no máximo 2 casas.
+ * Com vírgula e ponto juntos, o último é o separador decimal. Negativos e textos com letras são rejeitados (null).
+ */
 fun parseAmount(text: String): Double? {
-    val cleaned = text.replace(Regex("[^\\d,.]"), "")
-    if (cleaned.isEmpty()) return null
-    val brazilian = cleaned.contains(',') || Regex("^[1-9]\\d{0,2}(\\.\\d{3})+$").matches(cleaned)
-    val number = (if (brazilian) cleaned.replace(".", "").replaceFirst(',', '.') else cleaned).toBigDecimalOrNull()
-    return number?.setScale(2, RoundingMode.HALF_UP)?.toDouble()
+    val cleaned = text.trim().removePrefix("R$").replace(" ", "")
+    if (cleaned.isEmpty() || !Regex("^[\\d,.]+$").matches(cleaned)) return null
+    val decimal = when {
+        cleaned.contains(',') && cleaned.contains('.') -> if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) ',' else '.'
+        cleaned.contains(',') -> ','
+        Regex("^[1-9]\\d{0,2}(\\.\\d{3})+$").matches(cleaned) -> null
+        else -> '.'
+    }
+    val thousands = if (decimal == ',') '.' else ','
+    val normalized = cleaned.replace(thousands.toString(), "").let { if (decimal == null) it.replace(".", "") else it.replace(decimal, '.') }
+    if (normalized.count { it == '.' } > 1) return null
+    return normalized.toBigDecimalOrNull()?.setScale(2, RoundingMode.HALF_UP)?.toDouble()
 }
 
 fun amountText(value: Double): String = BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',')

@@ -85,6 +85,7 @@ private fun GoalCard(vm: AppViewModel, goal: Goal) {
     val scope = rememberCoroutineScope()
     var deposit by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
+    var depositing by remember { mutableStateOf(false) }
     SectionCard {
         Text(goal.name, style = MaterialTheme.typography.titleMedium)
         Text("${brl(goal.saved)} de ${brl(goal.target)} · até ${formatDate(goal.deadline)}")
@@ -101,12 +102,14 @@ private fun GoalCard(vm: AppViewModel, goal: Goal) {
                     deposit, { deposit = it }, label = { Text("Guardar R$") }, singleLine = true, modifier = Modifier.weight(1f),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
-                Button(onClick = {
+                Button(enabled = !depositing, onClick = {
                     val v = parseAmount(deposit) ?: run { error = "Informe um valor."; return@Button }
+                    depositing = true
                     scope.launch {
                         runCatching { vm.api.deposit(goal.id, DepositRequest(v)) }
                             .onSuccess { deposit = ""; error = null; vm.changed() }
                             .onFailure { error = ApiFactory.messageOf(it) }
+                        depositing = false
                     }
                 }) { Text("Depositar") }
             }

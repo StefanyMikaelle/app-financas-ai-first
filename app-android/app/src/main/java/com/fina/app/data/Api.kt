@@ -3,6 +3,7 @@ package com.fina.app.data
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import retrofit2.HttpException
@@ -49,6 +50,8 @@ object ApiFactory {
             .build()
             .create(FinaApi::class.java)
     }
+
+    fun isValidUrl(url: String): Boolean = normalizeUrl(url).toHttpUrlOrNull() != null
 
     fun normalizeUrl(url: String): String = url.trim().let { if (it.endsWith("/")) it else "$it/" }
 

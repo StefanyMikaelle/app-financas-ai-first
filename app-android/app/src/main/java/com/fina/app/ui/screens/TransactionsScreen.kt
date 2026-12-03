@@ -20,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,7 +33,6 @@ import com.fina.app.ui.DuplicateDialog
 import com.fina.app.ui.MonthSelector
 import com.fina.app.ui.SectionCard
 import com.fina.app.ui.TransactionRow
-import com.fina.app.ui.currentMonth
 import com.fina.app.ui.parseAmount
 import com.fina.app.ui.today
 import kotlinx.coroutines.launch
@@ -43,15 +41,15 @@ import java.time.YearMonth
 
 @Composable
 fun TransactionsScreen(vm: AppViewModel) {
-    var monthText by rememberSaveable { mutableStateOf(currentMonth().toString()) }
-    val state = rememberLoad(vm, key = monthText) { vm.api.transactions(monthText) }
+    val month = vm.transactionsMonth
+    val state = rememberLoad(vm, key = month) { vm.api.transactions(month.toString()) }
     var adding by remember { mutableStateOf(false) }
     var lastSaved by remember { mutableStateOf<String?>(null) }
 
     ScreenList("Lançamentos") {
         item { Button(onClick = { adding = true }, modifier = Modifier.fillMaxWidth()) { Text("+ Novo lançamento") } }
         lastSaved?.let { item { Text(it, color = MaterialTheme.colorScheme.primary) } }
-        item { MonthSelector(YearMonth.parse(monthText)) { monthText = it.toString() } }
+        item { MonthSelector(month) { vm.showTransactionsOf(it) } }
         item { ErrorText(state.error.value) }
         val list = state.data.value.orEmpty()
         if (list.isEmpty() && !state.loading.value && state.error.value == null) item { Text("Nenhum lançamento neste mês.") }
@@ -63,7 +61,7 @@ fun TransactionsScreen(vm: AppViewModel) {
             adding = false
             val first = saved.first()
             lastSaved = if (saved.size > 1) "Salvo em ${saved.size} parcelas (${first.categoryLabel})." else "Salvo em ${first.categoryLabel}."
-            monthText = YearMonth.from(LocalDate.parse(first.date)).toString()
+            vm.showTransactionsOf(YearMonth.from(LocalDate.parse(first.date)))
         }
     }
 }
@@ -123,12 +121,17 @@ private fun TransactionDialog(vm: AppViewModel, onClose: () -> Unit, onSaved: (L
             TextButton(enabled = !busy, onClick = {
                 val value = parseAmount(amount)
                 val parsedDate = runCatching { LocalDate.parse(date.trim()) }.getOrNull()
+                val count = installments.toIntOrNull()
                 if (value == null || description.isBlank() || parsedDate == null) {
                     error = "Preencha valor, descrição e data (AAAA-MM-DD)."
                     return@TextButton
                 }
+                if (count == null) {
+                    error = "Parcelas: informe um número de 1 a 72."
+                    return@TextButton
+                }
                 // Validações de valor, parcelas e categoria ficam com a API (400/422) e aparecem aqui.
-                send(RegisterTransactionRequest(type, value, parsedDate.toString(), description.trim(), category, installments.toIntOrNull() ?: 1))
+                send(RegisterTransactionRequest(type, value, parsedDate.toString(), description.trim(), category, count))
             }) { Text("Salvar") }
         },
         dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },

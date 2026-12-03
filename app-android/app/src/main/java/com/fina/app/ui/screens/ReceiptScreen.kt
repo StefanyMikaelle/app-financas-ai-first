@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * Recibo: a v1 usa um leitor simulado (MockReceiptReader) que escolhe um recibo de exemplo a partir do conteúdo enviado.
@@ -54,6 +55,8 @@ fun ReceiptScreen(vm: AppViewModel, onSaved: () -> Unit) {
     var content by remember { mutableStateOf("") }
     var photo by remember { mutableStateOf<Bitmap?>(null) }
     var suggestion by remember { mutableStateOf<ReceiptSuggestion?>(null) }
+    // Cada leitura recria o formulário, mesmo que o leitor simulado devolva o mesmo recibo.
+    var readCount by remember { mutableStateOf(0) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -61,7 +64,7 @@ fun ReceiptScreen(vm: AppViewModel, onSaved: () -> Unit) {
         busy = true
         scope.launch {
             runCatching { vm.api.readReceipt(ReadReceiptRequest(text)) }
-                .onSuccess { suggestion = it; error = null }
+                .onSuccess { suggestion = it; readCount++; error = null }
                 .onFailure { error = ApiFactory.messageOf(it) }
             busy = false
         }
@@ -90,9 +93,11 @@ fun ReceiptScreen(vm: AppViewModel, onSaved: () -> Unit) {
         }
         photo?.let { item { Image(it.asImageBitmap(), "Foto do recibo", Modifier.fillMaxWidth().height(160.dp)) } }
         suggestion?.let { s ->
-            item {
-                ConfirmReceipt(vm, s, onCancel = { suggestion = null; photo = null }) {
-                    suggestion = null; photo = null; content = ""; onSaved()
+            item(key = readCount) {
+                ConfirmReceipt(vm, s, onCancel = { suggestion = null; photo = null }) { saved ->
+                    suggestion = null; photo = null; content = ""
+                    vm.showTransactionsOf(YearMonth.from(LocalDate.parse(saved.first().date)))
+                    onSaved()
                 }
             }
         }
@@ -100,19 +105,19 @@ fun ReceiptScreen(vm: AppViewModel, onSaved: () -> Unit) {
 }
 
 @Composable
-private fun ConfirmReceipt(vm: AppViewModel, s: ReceiptSuggestion, onCancel: () -> Unit, onSaved: () -> Unit) {
+private fun ConfirmReceipt(vm: AppViewModel, s: ReceiptSuggestion, onCancel: () -> Unit, onSaved: (List<TransactionDto>) -> Unit) {
     val scope = rememberCoroutineScope()
-    var description by remember(s) { mutableStateOf(s.merchant) }
-    var amount by remember(s) { mutableStateOf(amountText(s.total)) }
-    var date by remember(s) { mutableStateOf(s.date) }
-    var category by remember(s) { mutableStateOf<String?>(s.suggestedCategory) }
-    var error by remember(s) { mutableStateOf<String?>(null) }
-    var duplicateOf by remember(s) { mutableStateOf<Pair<RegisterTransactionRequest, TransactionDto>?>(null) }
+    var description by remember { mutableStateOf(s.merchant) }
+    var amount by remember { mutableStateOf(amountText(s.total)) }
+    var date by remember { mutableStateOf(s.date) }
+    var category by remember { mutableStateOf<String?>(s.suggestedCategory) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var duplicateOf by remember { mutableStateOf<Pair<RegisterTransactionRequest, TransactionDto>?>(null) }
 
     fun send(request: RegisterTransactionRequest) {
         scope.launch {
             when (val outcome = vm.register(request)) {
-                is RegisterOutcome.Saved -> onSaved()
+                is RegisterOutcome.Saved -> onSaved(outcome.transactions)
                 is RegisterOutcome.Duplicate -> duplicateOf = request to outcome.existing
                 is RegisterOutcome.Failed -> error = outcome.message
             }

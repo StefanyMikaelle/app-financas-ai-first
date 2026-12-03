@@ -49,5 +49,16 @@ class ApiContractTest {
         assertEquals(45.9, parseAmount("45.90")!!, 0.0)
         assertEquals(10.01, parseAmount("10,005")!!, 0.0)
         assertNull(parseAmount("abc"))
+        assertEquals(1234.56, parseAmount("1,234.56")!!, 0.0)
+        assertEquals(1500.0, parseAmount("1.500")!!, 0.0)
+        assertEquals(45.9, parseAmount("R$ 45,90")!!, 0.0)
+        assertNull(parseAmount("-45,90"))
+        assertNull(parseAmount("1.2.3,4.5"))
+    }
+
+    @Test fun `rejeita endereco de API invalido`() {
+        assertEquals(true, ApiFactory.isValidUrl("http://10.0.2.2:8080"))
+        assertEquals(false, ApiFactory.isValidUrl(""))
+        assertEquals(false, ApiFactory.isValidUrl("10.0.2.2:8080"))
     }
 }

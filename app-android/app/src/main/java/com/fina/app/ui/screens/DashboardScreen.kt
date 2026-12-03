@@ -82,16 +82,18 @@ fun DashboardScreen(vm: AppViewModel) {
 
     if (editingUrl) {
         var url by rememberSaveable { mutableStateOf(vm.baseUrl) }
+        var invalid by rememberSaveable { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { editingUrl = false },
             title = { Text("Endereço da API") },
             text = {
                 Column {
                     Text("Emulador: http://10.0.2.2:8080/\nCelular: http://IP-DO-COMPUTADOR:8080/", style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(url, { url = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(url, { url = it; invalid = false }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = invalid)
+                    if (invalid) ErrorText("Endereço inválido. Use http://HOST:8080/")
                 }
             },
-            confirmButton = { TextButton(onClick = { vm.changeBaseUrl(url); editingUrl = false }) { Text("Salvar") } },
+            confirmButton = { TextButton(onClick = { if (vm.changeBaseUrl(url)) editingUrl = false else invalid = true }) { Text("Salvar") } },
             dismissButton = { TextButton(onClick = { editingUrl = false }) { Text("Cancelar") } },
         )
     }
