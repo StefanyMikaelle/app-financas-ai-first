@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.Fina" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
