@@ -21,7 +21,7 @@ class Loaded<T>(val data: MutableState<T?>, val error: MutableState<String?>, va
 /** Loads [block] on first composition and whenever data changes elsewhere (vm.dataVersion) or [key] changes. */
 @Composable
 fun <T> rememberLoad(vm: AppViewModel, key: Any? = null, block: suspend () -> T): Loaded<T> {
-    val state = remember { Loaded<T>(mutableStateOf(null), mutableStateOf(null), mutableStateOf(true)) }
+    val state = remember(key) { Loaded<T>(mutableStateOf(null), mutableStateOf(null), mutableStateOf(true)) }
     LaunchedEffect(vm.dataVersion, key) {
         state.loading.value = true
         runCatching { block() }
