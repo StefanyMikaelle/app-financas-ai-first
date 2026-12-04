@@ -1,15 +1,21 @@
-# Fina Android (v1, dados mockados)
+# Fina Android (offline, sem IA)
 
-App em Kotlin + Jetpack Compose que consome a Fina API v1 (`../api`). Sem login: a v1 é de um usuário só.
+App em Kotlin + Jetpack Compose que funciona sozinho no celular: os dados ficam num banco SQLite no próprio aparelho
+(`fina.db`) e as regras de negócio da API v1 rodam dentro do app (`app/src/main/java/com/fina/app/domain`, copiadas de `../api`).
+Não precisa de servidor, internet nem conta. Custo: R$ 0.
 
-| Aba | O que faz | Endpoints |
-|---|---|---|
-| Início | Resumo do mês, despesas por categoria, entradas × despesas de 3 meses, endereço da API | `GET /api/summary` |
-| Lançamentos | Lista por mês; novo lançamento com categoria sugerida, parcelas e aviso de repetido (409) | `GET/POST /api/transactions` |
-| Recibo | Foto ou texto → leitura simulada → confirmação → salvar | `POST /api/receipts/read`, `POST /api/transactions` |
-| Metas | Criar meta, ver plano de economia, depositar | `GET/POST /api/goals`, `POST /api/goals/{id}/deposits` |
+| Aba | O que faz |
+|---|---|
+| Início | Resumo do mês, despesas por categoria, entradas × despesas de 3 meses |
+| Lançamentos | Lista por mês; novo lançamento com categoria sugerida, parcelas e aviso de repetido |
+| Metas | Criar meta, ver plano de economia, depositar |
 
-Rodar: abra esta pasta no Android Studio e clique em Run, com a API rodando (`cd ../api && ./gradlew bootRun`).
-No emulador o app usa `http://10.0.2.2:8080/`; para celular, troque o endereço na aba Início.
+| Camada | Arquivos |
+|---|---|
+| Regras (iguais às da API) | `domain/` — `Money`, `Category`, `CategorySuggester`, `InstallmentPlanner`, `DuplicateDetector`, `Goal`, `MonthlySummary` |
+| Casos de uso | `data/FinaService.kt` |
+| Banco | `data/SqliteStorage.kt` (tabelas `transactions` e `goals`, valores em centavos) |
+| Telas | `ui/screens/` |
 
-Passo a passo do teste integrado: [`docs/teste-integrado.md`](../docs/teste-integrado.md).
+Rodar: abra esta pasta no Android Studio e clique em Run. Testes: `./gradlew testDebugUnitTest`.
+Instalar no celular: [`docs/app-offline.md`](../docs/app-offline.md).

@@ -1,3 +1,5 @@
+> **Versão anterior.** Este guia é do app que consumia a API v1 ([PR #4](https://github.com/StefanyMikaelle/app-financas-ai-first/pull/4)). O app atual funciona offline: veja [app-offline.md](app-offline.md).
+
 # Teste integrado: app Android + Fina API v1 (dados mockados)
 
 O app (`app-android/`) chama a API (`api/`) por HTTP. A API usa H2 em memória com dados de exemplo, então não precisa de banco nem de chave de IA.

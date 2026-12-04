@@ -21,10 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.fina.app.AppViewModel
-import com.fina.app.data.ApiFactory
+import com.fina.app.data.FinaService
 import com.fina.app.data.CreateGoalRequest
 import com.fina.app.data.DepositRequest
-import com.fina.app.data.Goal
+import com.fina.app.data.GoalDto
 import com.fina.app.ui.SectionCard
 import com.fina.app.ui.brl
 import com.fina.app.ui.formatDate
@@ -37,7 +37,7 @@ import java.time.LocalDate
 
 @Composable
 fun GoalsScreen(vm: AppViewModel) {
-    val state = rememberLoad(vm) { vm.api.goals() }
+    val state = rememberLoad(vm) { vm.store.goals() }
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var target by remember { mutableStateOf("") }
@@ -67,9 +67,9 @@ fun GoalsScreen(vm: AppViewModel) {
                     }
                     creating = true
                     scope.launch {
-                        runCatching { vm.api.createGoal(CreateGoalRequest(name.trim(), amount, d.toString())) }
+                        runCatching { vm.store.createGoal(CreateGoalRequest(name.trim(), amount, d.toString())) }
                             .onSuccess { name = ""; target = ""; error = null; vm.changed() }
-                            .onFailure { error = ApiFactory.messageOf(it) }
+                            .onFailure { error = FinaService.messageOf(it) }
                         creating = false
                     }
                 }) { Text("Criar meta") }
@@ -81,7 +81,7 @@ fun GoalsScreen(vm: AppViewModel) {
 }
 
 @Composable
-private fun GoalCard(vm: AppViewModel, goal: Goal) {
+private fun GoalCard(vm: AppViewModel, goal: GoalDto) {
     val scope = rememberCoroutineScope()
     var deposit by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -106,9 +106,9 @@ private fun GoalCard(vm: AppViewModel, goal: Goal) {
                     val v = parseAmount(deposit) ?: run { error = "Informe um valor."; return@Button }
                     depositing = true
                     scope.launch {
-                        runCatching { vm.api.deposit(goal.id, DepositRequest(v)) }
+                        runCatching { vm.store.deposit(goal.id, DepositRequest(v)) }
                             .onSuccess { deposit = ""; error = null; vm.changed() }
-                            .onFailure { error = ApiFactory.messageOf(it) }
+                            .onFailure { error = FinaService.messageOf(it) }
                         depositing = false
                     }
                 }) { Text("Depositar") }
