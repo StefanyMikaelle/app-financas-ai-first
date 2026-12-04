@@ -7,7 +7,6 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
@@ -26,7 +25,6 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.fina.app.ui.screens.DashboardScreen
 import com.fina.app.ui.screens.GoalsScreen
-import com.fina.app.ui.screens.ReceiptScreen
 import com.fina.app.ui.screens.TransactionsScreen
 import com.fina.app.ui.theme.FinaTheme
 
@@ -44,7 +42,6 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabs = listOf(
     Tab("inicio", "Início", Icons.Filled.Home),
     Tab("lancamentos", "Lançamentos", Icons.AutoMirrored.Filled.ReceiptLong),
-    Tab("recibo", "Recibo", Icons.Filled.CameraAlt),
     Tab("metas", "Metas", Icons.Filled.Flag),
 )
 
@@ -70,7 +67,6 @@ fun FinaApp(vm: AppViewModel) {
         NavHost(nav, startDestination = "inicio", modifier = Modifier.padding(padding)) {
             composable("inicio") { DashboardScreen(vm) }
             composable("lancamentos") { TransactionsScreen(vm) }
-            composable("recibo") { ReceiptScreen(vm, onSaved = { nav.goTab("lancamentos") }) }
             composable("metas") { GoalsScreen(vm) }
         }
     }

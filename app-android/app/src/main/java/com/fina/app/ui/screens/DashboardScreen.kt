@@ -4,11 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,13 +31,12 @@ import java.time.YearMonth
 fun DashboardScreen(vm: AppViewModel) {
     var monthText by rememberSaveable { mutableStateOf(currentMonth().toString()) }
     val month = YearMonth.parse(monthText)
-    // Resumo do mês escolhido e dos 2 anteriores (GET /api/summary?month=AAAA-MM), para o gráfico de barras.
+    // Resumo do mês escolhido e dos 2 anteriores, para o gráfico de barras.
     val state = rememberLoad(vm, key = monthText) {
         coroutineScope {
-            (2 downTo 0).map { back -> async { vm.api.summary(month.minusMonths(back.toLong()).toString()) } }.awaitAll()
+            (2 downTo 0).map { back -> async { vm.store.summary(month.minusMonths(back.toLong())) } }.awaitAll()
         }
     }
-    var editingUrl by rememberSaveable { mutableStateOf(false) }
 
     ScreenList("Fina") {
         item { MonthSelector(month) { monthText = it.toString() } }
@@ -71,30 +67,5 @@ fun DashboardScreen(vm: AppViewModel) {
                 }
             }
         }
-        item {
-            SectionCard {
-                Text("Servidor da API", style = MaterialTheme.typography.titleSmall)
-                Text(vm.baseUrl, style = MaterialTheme.typography.bodySmall)
-                TextButton(onClick = { editingUrl = true }) { Text("Alterar endereço") }
-            }
-        }
-    }
-
-    if (editingUrl) {
-        var url by rememberSaveable { mutableStateOf(vm.baseUrl) }
-        var invalid by rememberSaveable { mutableStateOf(false) }
-        AlertDialog(
-            onDismissRequest = { editingUrl = false },
-            title = { Text("Endereço da API") },
-            text = {
-                Column {
-                    Text("Emulador: http://10.0.2.2:8080/\nCelular: http://IP-DO-COMPUTADOR:8080/", style = MaterialTheme.typography.bodySmall)
-                    OutlinedTextField(url, { url = it; invalid = false }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = invalid)
-                    if (invalid) ErrorText("Endereço inválido. Use http://HOST:8080/")
-                }
-            },
-            confirmButton = { TextButton(onClick = { if (vm.changeBaseUrl(url)) editingUrl = false else invalid = true }) { Text("Salvar") } },
-            dismissButton = { TextButton(onClick = { editingUrl = false }) { Text("Cancelar") } },
-        )
     }
 }

@@ -14,7 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fina.app.AppViewModel
-import com.fina.app.data.ApiFactory
+import com.fina.app.data.FinaService
 
 class Loaded<T>(val data: MutableState<T?>, val error: MutableState<String?>, val loading: MutableState<Boolean>)
 
@@ -26,7 +26,7 @@ fun <T> rememberLoad(vm: AppViewModel, key: Any? = null, block: suspend () -> T)
         state.loading.value = true
         runCatching { block() }
             .onSuccess { state.data.value = it; state.error.value = null }
-            .onFailure { state.error.value = ApiFactory.messageOf(it) }
+            .onFailure { state.error.value = FinaService.messageOf(it) }
         state.loading.value = false
     }
     return state

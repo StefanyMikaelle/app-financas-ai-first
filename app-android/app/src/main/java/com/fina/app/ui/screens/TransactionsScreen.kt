@@ -42,7 +42,7 @@ import java.time.YearMonth
 @Composable
 fun TransactionsScreen(vm: AppViewModel) {
     val month = vm.transactionsMonth
-    val state = rememberLoad(vm, key = month) { vm.api.transactions(month.toString()) }
+    val state = rememberLoad(vm, key = month) { vm.store.transactions(month) }
     var adding by remember { mutableStateOf(false) }
     var lastSaved by remember { mutableStateOf<String?>(null) }
 
@@ -130,7 +130,7 @@ private fun TransactionDialog(vm: AppViewModel, onClose: () -> Unit, onSaved: (L
                     error = "Parcelas: informe um número de 1 a 72."
                     return@TextButton
                 }
-                // Validações de valor, parcelas e categoria ficam com a API (400/422) e aparecem aqui.
+                // Valor, parcelas (1 a 72) e categoria são validados pelas regras de domínio.
                 send(RegisterTransactionRequest(type, value, parsedDate.toString(), description.trim(), category, count))
             }) { Text("Salvar") }
         },

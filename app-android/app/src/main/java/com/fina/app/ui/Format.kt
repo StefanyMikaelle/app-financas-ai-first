@@ -12,14 +12,14 @@ import java.util.Locale
 
 val PT_BR: Locale = Locale.forLanguageTag("pt-BR")
 /** Mesmo fuso do relógio da API (UseCaseConfig), para "hoje" e "mês atual" baterem com o backend. */
-val SAO_PAULO: ZoneId = ZoneId.of("America/Sao_Paulo")
+val ZONE: ZoneId get() = ZoneId.systemDefault()
 private val currency = NumberFormat.getCurrencyInstance(PT_BR)
 private val dateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 private val monthFormat = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", PT_BR)
 private val shortMonthFormat = DateTimeFormatter.ofPattern("MMM/yy", PT_BR)
 
-fun today(): LocalDate = LocalDate.now(SAO_PAULO)
-fun currentMonth(): YearMonth = YearMonth.now(SAO_PAULO)
+fun today(): LocalDate = LocalDate.now(ZONE)
+fun currentMonth(): YearMonth = YearMonth.now(ZONE)
 
 fun brl(value: Double): String = currency.format(value).replace('\u00a0', ' ')
 fun formatDate(iso: String): String = runCatching { LocalDate.parse(iso.take(10)).format(dateFormat) }.getOrDefault(iso)
