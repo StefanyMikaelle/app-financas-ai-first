@@ -13,6 +13,7 @@ data class TransactionDto(
     val category: String,
     val categoryLabel: String,
     val installment: String? = null,
+    val installmentGroup: String? = null,
 )
 
 data class RegisterTransactionRequest(
@@ -25,6 +26,14 @@ data class RegisterTransactionRequest(
     val confirmDuplicate: Boolean = false,
 )
 
+data class UpdateTransactionRequest(
+    val type: String,
+    val amount: Double,
+    val date: String,
+    val description: String,
+    val category: String? = null,
+)
+
 data class CategoryTotal(val category: String, val label: String, val total: Double, val percent: Int)
 
 data class Summary(
@@ -35,8 +44,12 @@ data class Summary(
     val byCategory: List<CategoryTotal>,
 )
 
+/** [total] tem month = "AAAA"; [months] tem os 12 meses do ano. */
+data class YearSummaryDto(val year: Int, val total: Summary, val months: List<Summary>)
+
 data class CreateGoalRequest(val name: String, val target: Double, val deadline: String)
 data class DepositRequest(val amount: Double)
+data class UpdateGoalRequest(val name: String, val target: Double, val saved: Double, val deadline: String)
 
 data class GoalDto(
     val id: String,

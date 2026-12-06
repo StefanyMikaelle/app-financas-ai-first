@@ -1,6 +1,8 @@
 package com.fina.app.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -15,16 +17,27 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -38,7 +51,11 @@ import com.fina.app.data.Summary
 import com.fina.app.data.TransactionDto
 import com.fina.app.ui.theme.Expense
 import com.fina.app.ui.theme.Income
+import java.time.Instant
+import java.time.LocalDate
+import java.time.Year
 import java.time.YearMonth
+import java.time.ZoneOffset
 
 @Composable
 fun SectionCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -60,6 +77,43 @@ fun MonthSelector(month: YearMonth, onChange: (YearMonth) -> Unit) {
     }
 }
 
+@Composable
+fun YearSelector(year: Year, onChange: (Year) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        IconButton(onClick = { onChange(year.minusYears(1)) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Ano anterior") }
+        Text(year.toString(), style = MaterialTheme.typography.titleMedium)
+        IconButton(onClick = { onChange(year.plusYears(1)) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Próximo ano") }
+    }
+}
+
+/** Campo de data que abre um calendário ao ser tocado. O DatePicker trabalha com meia-noite em UTC. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DateField(label: String, date: LocalDate, modifier: Modifier = Modifier, onChange: (LocalDate) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box(modifier) {
+        OutlinedTextField(
+            value = date.format(DATE_FORMAT), onValueChange = {}, readOnly = true, singleLine = true,
+            label = { Text(label) }, trailingIcon = { Icon(Icons.Filled.DateRange, "Abrir calendário") },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Box(Modifier.matchParentSize().clickable { open = true })
+    }
+    if (open) {
+        val state = rememberDatePickerState(initialSelectedDateMillis = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+                    open = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancelar") } },
+        ) { DatePicker(state) }
+    }
+}
+
 /** null = deixar a API sugerir a categoria pela descrição (CategorySuggester). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -73,8 +127,8 @@ fun CategoryPicker(type: String, selected: String?, onSelect: (String?) -> Unit)
 }
 
 @Composable
-fun TransactionRow(t: TransactionDto) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+fun TransactionRow(t: TransactionDto, onClick: (() -> Unit)? = null) {
+    Row(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier, verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.size(10.dp)) { drawCircle(CategoriesUi.of(t.category).color) }
         Column(Modifier.weight(1f).padding(start = 10.dp)) {
             Text(t.description, fontWeight = FontWeight.SemiBold)
@@ -134,16 +188,20 @@ fun DonutChart(slices: List<CategoryTotal>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun IncomeExpenseBars(series: List<Summary>) {
+fun IncomeExpenseBars(
+    series: List<Summary>,
+    barWidth: Dp = 14.dp,
+    label: (Summary) -> String = { shortMonthLabel(YearMonth.parse(it.month)) },
+) {
     val max = series.maxOfOrNull { maxOf(it.income, it.expenses) }?.takeIf { it > 0 } ?: 1.0
     Row(Modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Bottom) {
         series.forEach { m ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Bar((m.income / max).toFloat(), Income)
-                    Bar((m.expenses / max).toFloat(), Expense)
+                    Bar((m.income / max).toFloat(), Income, barWidth)
+                    Bar((m.expenses / max).toFloat(), Expense, barWidth)
                 }
-                Text(shortMonthLabel(YearMonth.parse(m.month)), style = MaterialTheme.typography.labelSmall)
+                Text(label(m), style = MaterialTheme.typography.labelSmall)
             }
         }
     }
@@ -154,8 +212,8 @@ fun IncomeExpenseBars(series: List<Summary>) {
 }
 
 @Composable
-private fun Bar(fraction: Float, color: Color) {
-    Canvas(Modifier.width(14.dp).height((100 * fraction.coerceIn(0.02f, 1f)).dp).padding(horizontal = 1.dp)) {
+private fun Bar(fraction: Float, color: Color, width: Dp) {
+    Canvas(Modifier.width(width).height((100 * fraction.coerceIn(0.02f, 1f)).dp).padding(horizontal = 1.dp)) {
         drawRect(color)
     }
 }

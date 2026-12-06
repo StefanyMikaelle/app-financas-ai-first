@@ -39,24 +39,35 @@ class SqliteStorage(context: Context) : SQLiteOpenHelper(context, "fina.db", nul
         readableDatabase.query("transactions", null, "date BETWEEN ? AND ?", arrayOf(start.toString(), end.toString()), null, null, null)
             .use { c -> c.map(::toTransaction) }
 
+    override fun findTransaction(id: UUID): Transaction? =
+        readableDatabase.query("transactions", null, "id = ?", arrayOf(id.toString()), null, null, null)
+            .use { c -> c.map(::toTransaction).firstOrNull() }
+
     override fun saveAll(transactions: List<Transaction>): List<Transaction> {
         val db = writableDatabase
         db.beginTransaction()
         try {
             transactions.forEach { t ->
-                db.insertOrThrow("transactions", null, ContentValues().apply {
-                    put("id", t.id.toString()); put("type", t.type.name); put("amount_cents", t.amount.cents)
-                    put("date", t.date.toString()); put("description", t.description); put("category", t.category.name)
-                    t.installment?.let {
-                        put("installment_number", it.number); put("installment_total", it.total); put("installment_group", it.groupId.toString())
-                    }
-                })
+                db.insertOrThrow("transactions", null, values(t))
             }
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
         }
         return transactions
+    }
+
+    override fun updateTransaction(transaction: Transaction): Transaction {
+        writableDatabase.update("transactions", values(transaction), "id = ?", arrayOf(transaction.id.toString()))
+        return transaction
+    }
+
+    override fun deleteTransaction(id: UUID) {
+        writableDatabase.delete("transactions", "id = ?", arrayOf(id.toString()))
+    }
+
+    override fun deleteInstallmentGroup(groupId: UUID) {
+        writableDatabase.delete("transactions", "installment_group = ?", arrayOf(groupId.toString()))
     }
 
     override fun findGoals(): List<Goal> =
@@ -71,6 +82,17 @@ class SqliteStorage(context: Context) : SQLiteOpenHelper(context, "fina.db", nul
             put("saved_cents", goal.saved.cents); put("deadline", goal.deadline.toString())
         }, SQLiteDatabase.CONFLICT_REPLACE)
         return goal
+    }
+
+    override fun deleteGoal(id: UUID) {
+        writableDatabase.delete("goals", "id = ?", arrayOf(id.toString()))
+    }
+
+    private fun values(t: Transaction) = ContentValues().apply {
+        put("id", t.id.toString()); put("type", t.type.name); put("amount_cents", t.amount.cents)
+        put("date", t.date.toString()); put("description", t.description); put("category", t.category.name)
+        put("installment_number", t.installment?.number); put("installment_total", t.installment?.total)
+        put("installment_group", t.installment?.groupId?.toString())
     }
 
     private fun <T> Cursor.map(block: (Cursor) -> T): List<T> = buildList { while (moveToNext()) add(block(this@map)) }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import java.math.BigDecimal
 import java.time.Clock
 import java.time.LocalDate
+import java.time.Year
 import java.time.YearMonth
 import java.util.UUID
 
@@ -40,12 +41,15 @@ class FinaService(private val storage: FinaStorage, private val clock: Clock) {
 
     suspend fun summary(month: YearMonth): Summary = io {
         val s = summaries.summarize(month, storage.findBetween(month.atDay(1), month.atEndOfMonth()))
-        Summary(
-            month = month.toString(),
-            income = s.income.toDouble(),
-            expenses = s.expenses.toDouble(),
-            balance = s.balance.toDouble(),
-            byCategory = s.byCategory.map { CategoryTotal(it.category.name, it.category.label, it.total.toDouble(), it.percent) },
+        toDto(month.toString(), s.income, s.expenses, s.byCategory)
+    }
+
+    suspend fun yearSummary(year: Year): YearSummaryDto = io {
+        val s = summaries.summarizeYear(year, storage.findBetween(year.atDay(1), year.atMonth(12).atEndOfMonth()))
+        YearSummaryDto(
+            year = year.value,
+            total = toDto(year.toString(), s.income, s.expenses, s.byCategory),
+            months = s.months.map { toDto(it.month.toString(), it.income, it.expenses, it.byCategory) },
         )
     }
 
@@ -73,6 +77,29 @@ class FinaService(private val storage: FinaStorage, private val clock: Clock) {
         }
     }
 
+    /** Edita um lançamento (ou uma parcela) sem mudar o parcelamento. Categoria null = sugerir pela descrição. */
+    suspend fun updateTransaction(id: String, request: UpdateTransactionRequest): TransactionDto = io {
+        val current = storage.findTransaction(UUID.fromString(id)) ?: throw IllegalArgumentException("Lançamento não encontrado.")
+        val type = TransactionType.valueOf(request.type)
+        val category = request.category?.let(Category::valueOf) ?: suggester.suggest(request.description, type)
+        require(category.type == type) { "A categoria ${category.label} não combina com o tipo escolhido." }
+        val updated = current.copy(
+            type = type,
+            amount = money(request.amount),
+            date = LocalDate.parse(request.date),
+            description = request.description.trim(),
+            category = category,
+        )
+        toDto(storage.updateTransaction(updated))
+    }
+
+    /** Exclui o lançamento; com [wholeGroup], exclui todas as parcelas da mesma compra. */
+    suspend fun deleteTransaction(id: String, wholeGroup: Boolean = false) = io {
+        val current = storage.findTransaction(UUID.fromString(id)) ?: return@io
+        val group = current.installment?.groupId
+        if (wholeGroup && group != null) storage.deleteInstallmentGroup(group) else storage.deleteTransaction(current.id)
+    }
+
     suspend fun goals(): List<GoalDto> = io {
         val today = LocalDate.now(clock)
         storage.findGoals().sortedBy { it.deadline }.map { toDto(it, today) }
@@ -89,6 +116,24 @@ class FinaService(private val storage: FinaStorage, private val clock: Clock) {
         val goal = storage.findGoal(UUID.fromString(goalId)) ?: throw IllegalArgumentException("Meta não encontrada.")
         toDto(storage.saveGoal(goal.deposit(money(request.amount))), LocalDate.now(clock))
     }
+
+    /** O prazo só precisa ser futuro se foi alterado (uma meta vencida pode ter o nome corrigido). */
+    suspend fun updateGoal(id: String, request: UpdateGoalRequest): GoalDto = io {
+        val today = LocalDate.now(clock)
+        val current = storage.findGoal(UUID.fromString(id)) ?: throw IllegalArgumentException("Meta não encontrada.")
+        val deadline = LocalDate.parse(request.deadline)
+        require(deadline == current.deadline || deadline.isAfter(today)) { "O prazo da meta deve ser uma data futura." }
+        require(request.saved >= 0) { "O valor guardado não pode ser negativo." }
+        val updated = current.copy(
+            name = request.name.trim(),
+            target = money(request.target),
+            saved = Money.of(BigDecimal.valueOf(request.saved)),
+            deadline = deadline,
+        )
+        toDto(storage.saveGoal(updated), today)
+    }
+
+    suspend fun deleteGoal(id: String) = io { storage.deleteGoal(UUID.fromString(id)) }
 
     private suspend fun <T> io(block: suspend () -> T): T = withContext(Dispatchers.IO) { block() }
 
@@ -109,6 +154,15 @@ class FinaService(private val storage: FinaStorage, private val clock: Clock) {
         category = t.category.name,
         categoryLabel = t.category.label,
         installment = t.installment?.let { "${it.number}/${it.total}" },
+        installmentGroup = t.installment?.groupId?.toString(),
+    )
+
+    private fun toDto(period: String, income: Money, expenses: Money, byCategory: List<com.fina.app.domain.CategoryTotal>) = Summary(
+        month = period,
+        income = income.toDouble(),
+        expenses = expenses.toDouble(),
+        balance = (income - expenses).toDouble(),
+        byCategory = byCategory.map { CategoryTotal(it.category.name, it.category.label, it.total.toDouble(), it.percent) },
     )
 
     private fun toDto(g: Goal, today: LocalDate): GoalDto {

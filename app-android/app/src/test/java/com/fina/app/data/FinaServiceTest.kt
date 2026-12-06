@@ -60,3 +60,52 @@ class FinaServiceTest {
         assertFailsWith<IllegalArgumentException> { service.createGoal(CreateGoalRequest("Ontem", 10.0, "2026-12-02")) }
     }
 }
+
+class FinaServiceEditTest {
+    private val service = FinaService(InMemoryStorage(), Clock.fixed(Instant.parse("2026-12-03T12:00:00Z"), ZoneOffset.UTC))
+
+    private suspend fun save(desc: String, amount: Double, installments: Int = 1, date: String = "2026-12-03") =
+        (service.register(RegisterTransactionRequest("EXPENSE", amount, date, desc, null, installments, true)) as RegisterOutcome.Saved).transactions
+
+    @Test fun `edita lancamento e recalcula o resumo`() = runTest {
+        val t = save("Pizza", 45.90).single()
+        val edited = service.updateTransaction(t.id, UpdateTransactionRequest("EXPENSE", 50.0, "2026-11-30", "Uber pro trabalho", null))
+        assertEquals("TRANSPORT", edited.category)
+        assertTrue(service.transactions(YearMonth.of(2026, 12)).isEmpty())
+        assertEquals(50.0, service.summary(YearMonth.of(2026, 11)).expenses, 0.001)
+        assertFailsWith<IllegalArgumentException> { service.updateTransaction(t.id, UpdateTransactionRequest("EXPENSE", 0.0, "2026-11-30", "x", null)) }
+        assertFailsWith<IllegalArgumentException> { service.updateTransaction(t.id, UpdateTransactionRequest("INCOME", 10.0, "2026-11-30", "x", "FOOD")) }
+    }
+
+    @Test fun `exclui uma parcela ou a compra inteira`() = runTest {
+        val parcels = save("Celular", 300.0, installments = 3)
+        service.deleteTransaction(parcels[1].id)
+        assertTrue(service.transactions(YearMonth.of(2027, 1)).isEmpty())
+        assertEquals(1, service.transactions(YearMonth.of(2027, 2)).size)
+        service.deleteTransaction(parcels[0].id, wholeGroup = true)
+        assertTrue(service.transactions(YearMonth.of(2026, 12)).isEmpty())
+        assertTrue(service.transactions(YearMonth.of(2027, 2)).isEmpty())
+    }
+
+    @Test fun `resume o ano mes a mes`() = runTest {
+        save("Celular", 300.0, installments = 3)
+        service.register(RegisterTransactionRequest("INCOME", 1000.0, "2026-05-10", "Salario", null, 1, false))
+        val y = service.yearSummary(java.time.Year.of(2026))
+        assertEquals(1000.0, y.total.income, 0.001)
+        assertEquals(100.0, y.total.expenses, 0.001)
+        assertEquals(12, y.months.size)
+        assertEquals(1000.0, y.months[4].income, 0.001)
+        assertEquals(100.0, y.months[11].expenses, 0.001)
+        assertEquals(200.0, service.yearSummary(java.time.Year.of(2027)).total.expenses, 0.001)
+    }
+
+    @Test fun `edita e exclui meta`() = runTest {
+        val g = service.createGoal(CreateGoalRequest("Viagem", 1200.0, "2027-12-03"))
+        val edited = service.updateGoal(g.id, UpdateGoalRequest("Viagem Nordeste", 2400.0, 600.0, g.deadline))
+        assertEquals(25, edited.progressPercent)
+        assertFailsWith<IllegalArgumentException> { service.updateGoal(g.id, UpdateGoalRequest("Viagem", 2400.0, 0.0, "2026-01-01")) }
+        assertFailsWith<IllegalArgumentException> { service.updateGoal(g.id, UpdateGoalRequest("Viagem", 2400.0, -1.0, g.deadline)) }
+        service.deleteGoal(g.id)
+        assertTrue(service.goals().isEmpty())
+    }
+}

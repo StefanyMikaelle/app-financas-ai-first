@@ -11,10 +11,10 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 val PT_BR: Locale = Locale.forLanguageTag("pt-BR")
-/** Mesmo fuso do relógio da API (UseCaseConfig), para "hoje" e "mês atual" baterem com o backend. */
+/** Fuso do aparelho, para "hoje" e "mês atual". */
 val ZONE: ZoneId get() = ZoneId.systemDefault()
 private val currency = NumberFormat.getCurrencyInstance(PT_BR)
-private val dateFormat = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 private val monthFormat = DateTimeFormatter.ofPattern("MMMM 'de' yyyy", PT_BR)
 private val shortMonthFormat = DateTimeFormatter.ofPattern("MMM/yy", PT_BR)
 
@@ -22,9 +22,10 @@ fun today(): LocalDate = LocalDate.now(ZONE)
 fun currentMonth(): YearMonth = YearMonth.now(ZONE)
 
 fun brl(value: Double): String = currency.format(value).replace('\u00a0', ' ')
-fun formatDate(iso: String): String = runCatching { LocalDate.parse(iso.take(10)).format(dateFormat) }.getOrDefault(iso)
+fun formatDate(iso: String): String = runCatching { LocalDate.parse(iso.take(10)).format(DATE_FORMAT) }.getOrDefault(iso)
 fun monthLabel(month: YearMonth): String = month.format(monthFormat).replaceFirstChar { it.uppercase(PT_BR) }
 fun shortMonthLabel(month: YearMonth): String = month.format(shortMonthFormat)
+fun monthInitials(month: YearMonth): String = month.format(DateTimeFormatter.ofPattern("MMM", PT_BR)).take(3)
 
 private val PLAIN_AMOUNT = Regex("^\\d+([.,]\\d{1,2})?$")
 private val BR_GROUPED = Regex("^[1-9]\\d{0,2}(\\.\\d{3})+(,\\d{1,2})?$")

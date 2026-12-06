@@ -28,7 +28,11 @@ import com.fina.app.AppViewModel
 import com.fina.app.data.RegisterOutcome
 import com.fina.app.data.RegisterTransactionRequest
 import com.fina.app.data.TransactionDto
+import com.fina.app.data.UpdateTransactionRequest
+import com.fina.app.data.FinaService
 import com.fina.app.ui.CategoryPicker
+import com.fina.app.ui.DateField
+import com.fina.app.ui.amountText
 import com.fina.app.ui.DuplicateDialog
 import com.fina.app.ui.MonthSelector
 import com.fina.app.ui.SectionCard
@@ -44,6 +48,7 @@ fun TransactionsScreen(vm: AppViewModel) {
     val month = vm.transactionsMonth
     val state = rememberLoad(vm, key = month) { vm.store.transactions(month) }
     var adding by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<TransactionDto?>(null) }
     var lastSaved by remember { mutableStateOf<String?>(null) }
 
     ScreenList("Lançamentos") {
@@ -53,7 +58,16 @@ fun TransactionsScreen(vm: AppViewModel) {
         item { ErrorText(state.error.value) }
         val list = state.data.value.orEmpty()
         if (list.isEmpty() && !state.loading.value && state.error.value == null) item { Text("Nenhum lançamento neste mês.") }
-        items(list, key = { it.id }) { t -> SectionCard { TransactionRow(t) } }
+        if (list.isNotEmpty()) item { Text("Toque em um lançamento para editar ou excluir.", style = MaterialTheme.typography.bodySmall) }
+        items(list, key = { it.id }) { t -> SectionCard { TransactionRow(t) { editing = t } } }
+    }
+
+    editing?.let { t ->
+        TransactionDialog(vm, existing = t, onClose = { editing = null }) { saved ->
+            editing = null
+            lastSaved = if (saved.isEmpty()) "Lançamento excluído." else "Lançamento atualizado."
+            saved.firstOrNull()?.let { vm.showTransactionsOf(YearMonth.from(LocalDate.parse(it.date))) }
+        }
     }
 
     if (adding) {
@@ -66,13 +80,15 @@ fun TransactionsScreen(vm: AppViewModel) {
     }
 }
 
+/** Sem [existing]: novo lançamento. Com [existing]: edita só aquele lançamento/parcela, ou exclui (onSaved recebe lista vazia). */
 @Composable
-private fun TransactionDialog(vm: AppViewModel, onClose: () -> Unit, onSaved: (List<TransactionDto>) -> Unit) {
-    var type by remember { mutableStateOf("EXPENSE") }
-    var amount by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var date by remember { mutableStateOf(today().toString()) }
-    var category by remember { mutableStateOf<String?>(null) }
+private fun TransactionDialog(vm: AppViewModel, existing: TransactionDto? = null, onClose: () -> Unit, onSaved: (List<TransactionDto>) -> Unit) {
+    var type by remember { mutableStateOf(existing?.type ?: "EXPENSE") }
+    var amount by remember { mutableStateOf(existing?.let { amountText(it.amount) } ?: "") }
+    var description by remember { mutableStateOf(existing?.description ?: "") }
+    var date by remember { mutableStateOf(existing?.let { LocalDate.parse(it.date) } ?: today()) }
+    var category by remember { mutableStateOf(existing?.category) }
+    var confirmingDelete by remember { mutableStateOf(false) }
     var installments by remember { mutableStateOf("1") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -91,9 +107,29 @@ private fun TransactionDialog(vm: AppViewModel, onClose: () -> Unit, onSaved: (L
         }
     }
 
+    fun update(request: UpdateTransactionRequest) {
+        busy = true
+        scope.launch {
+            runCatching { vm.store.updateTransaction(existing!!.id, request) }
+                .onSuccess { vm.changed(); onSaved(listOf(it)) }
+                .onFailure { error = FinaService.messageOf(it) }
+            busy = false
+        }
+    }
+
+    fun delete(wholeGroup: Boolean) {
+        busy = true
+        scope.launch {
+            runCatching { vm.store.deleteTransaction(existing!!.id, wholeGroup) }
+                .onSuccess { vm.changed(); onSaved(emptyList()) }
+                .onFailure { error = FinaService.messageOf(it) }
+            busy = false
+        }
+    }
+
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Novo lançamento") },
+        title = { Text(if (existing == null) "Novo lançamento" else "Editar lançamento") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -105,8 +141,9 @@ private fun TransactionDialog(vm: AppViewModel, onClose: () -> Unit, onSaved: (L
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 OutlinedTextField(description, { description = it }, label = { Text("Descrição") }, singleLine = true)
-                OutlinedTextField(date, { date = it }, label = { Text("Data (AAAA-MM-DD)") }, singleLine = true)
-                if (type == "EXPENSE") {
+                DateField("Data", date) { date = it }
+                existing?.installment?.let { Text("Parcela $it: a edição vale só para esta parcela.", style = MaterialTheme.typography.bodySmall) }
+                if (type == "EXPENSE" && existing == null) {
                     OutlinedTextField(
                         installments, { installments = it.filter(Char::isDigit) }, label = { Text("Parcelas (1 a 72)") }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -120,10 +157,13 @@ private fun TransactionDialog(vm: AppViewModel, onClose: () -> Unit, onSaved: (L
         confirmButton = {
             TextButton(enabled = !busy, onClick = {
                 val value = parseAmount(amount)
-                val parsedDate = runCatching { LocalDate.parse(date.trim()) }.getOrNull()
                 val count = installments.toIntOrNull()
-                if (value == null || description.isBlank() || parsedDate == null) {
-                    error = "Preencha valor, descrição e data (AAAA-MM-DD)."
+                if (value == null || description.isBlank()) {
+                    error = "Preencha valor e descrição."
+                    return@TextButton
+                }
+                if (existing != null) {
+                    update(UpdateTransactionRequest(type, value, date.toString(), description.trim(), category))
                     return@TextButton
                 }
                 if (count == null) {
@@ -131,11 +171,43 @@ private fun TransactionDialog(vm: AppViewModel, onClose: () -> Unit, onSaved: (L
                     return@TextButton
                 }
                 // Valor, parcelas (1 a 72) e categoria são validados pelas regras de domínio.
-                send(RegisterTransactionRequest(type, value, parsedDate.toString(), description.trim(), category, count))
+                send(RegisterTransactionRequest(type, value, date.toString(), description.trim(), category, count))
             }) { Text("Salvar") }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
+        dismissButton = {
+            Row {
+                if (existing != null) {
+                    TextButton(enabled = !busy, onClick = { confirmingDelete = true }) { Text("Excluir", color = MaterialTheme.colorScheme.error) }
+                }
+                TextButton(onClick = onClose) { Text("Cancelar") }
+            }
+        },
     )
+
+    if (confirmingDelete && existing != null) {
+        val total = existing.installment?.substringAfter('/')
+        AlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            title = { Text("Excluir lançamento?") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TransactionRow(existing)
+                    if (total != null) {
+                        Text("Esta compra tem $total parcelas.")
+                        TextButton(onClick = { confirmingDelete = false; delete(wholeGroup = true) }) {
+                            Text("Excluir todas as $total parcelas", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmingDelete = false; delete(wholeGroup = false) }) {
+                    Text(if (total != null) "Só esta parcela" else "Excluir", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text("Cancelar") } },
+        )
+    }
 
     duplicateOf?.let { (request, existing) ->
         DuplicateDialog(
