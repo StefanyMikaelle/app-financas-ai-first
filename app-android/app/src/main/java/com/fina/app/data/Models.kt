@@ -1,12 +1,9 @@
 package com.fina.app.data
 
-import kotlinx.serialization.Serializable
+/** Modelos que as telas exibem; mesmos campos dos DTOs da API v1 (api/.../adapter/web/Dtos.kt). */
 
-/** Espelha os DTOs de api/src/main/kotlin/com/fina/api/adapter/web/Dtos.kt (API v1, dados mockados). */
+data class CategoryDto(val id: String, val label: String, val type: String)
 
-@Serializable data class CategoryDto(val id: String, val label: String, val type: String)
-
-@Serializable
 data class TransactionDto(
     val id: String,
     val type: String,
@@ -16,9 +13,9 @@ data class TransactionDto(
     val category: String,
     val categoryLabel: String,
     val installment: String? = null,
+    val installmentGroup: String? = null,
 )
 
-@Serializable
 data class RegisterTransactionRequest(
     val type: String,
     val amount: Double,
@@ -29,11 +26,16 @@ data class RegisterTransactionRequest(
     val confirmDuplicate: Boolean = false,
 )
 
-@Serializable data class DuplicateResponse(val message: String, val existing: TransactionDto)
+data class UpdateTransactionRequest(
+    val type: String,
+    val amount: Double,
+    val date: String,
+    val description: String,
+    val category: String? = null,
+)
 
-@Serializable data class CategoryTotal(val category: String, val label: String, val total: Double, val percent: Int)
+data class CategoryTotal(val category: String, val label: String, val total: Double, val percent: Int)
 
-@Serializable
 data class Summary(
     val month: String,
     val income: Double,
@@ -42,11 +44,15 @@ data class Summary(
     val byCategory: List<CategoryTotal>,
 )
 
-@Serializable data class CreateGoalRequest(val name: String, val target: Double, val deadline: String)
-@Serializable data class DepositRequest(val amount: Double)
+/** [total] tem month = "AAAA"; [months] tem os 12 meses do ano. */
+data class YearSummaryDto(val year: Int, val total: Summary, val months: List<Summary>)
 
-@Serializable
-data class Goal(
+data class CreateGoalRequest(val name: String, val target: Double, val deadline: String)
+data class DepositRequest(val amount: Double)
+/** saved = null mantém o valor guardado atual (assim um depósito recente não é sobrescrito). */
+data class UpdateGoalRequest(val name: String, val target: Double, val saved: Double?, val deadline: String)
+
+data class GoalDto(
     val id: String,
     val name: String,
     val target: Double,
@@ -59,19 +65,4 @@ data class Goal(
     val progressPercent: Int,
     val completed: Boolean,
     val overdue: Boolean,
-)
-
-@Serializable data class ReadReceiptRequest(val content: String)
-@Serializable data class ReceiptItem(val name: String, val quantity: Int, val total: Double)
-
-@Serializable
-data class ReceiptSuggestion(
-    val merchant: String,
-    val total: Double,
-    val date: String,
-    val confidence: Int,
-    val suggestedCategory: String,
-    val items: List<ReceiptItem> = emptyList(),
-    val possibleDuplicate: TransactionDto? = null,
-    val saved: Boolean = false,
 )
