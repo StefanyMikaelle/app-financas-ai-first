@@ -123,11 +123,11 @@ class FinaService(private val storage: FinaStorage, private val clock: Clock) {
         val current = storage.findGoal(UUID.fromString(id)) ?: throw IllegalArgumentException("Meta não encontrada.")
         val deadline = LocalDate.parse(request.deadline)
         require(deadline == current.deadline || deadline.isAfter(today)) { "O prazo da meta deve ser uma data futura." }
-        require(request.saved >= 0) { "O valor guardado não pode ser negativo." }
+        require((request.saved ?: 0.0) >= 0) { "O valor guardado não pode ser negativo." }
         val updated = current.copy(
             name = request.name.trim(),
             target = money(request.target),
-            saved = Money.of(BigDecimal.valueOf(request.saved)),
+            saved = request.saved?.let { Money.of(BigDecimal.valueOf(it)) } ?: current.saved,
             deadline = deadline,
         )
         toDto(storage.saveGoal(updated), today)

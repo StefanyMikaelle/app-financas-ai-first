@@ -49,7 +49,8 @@ data class YearSummaryDto(val year: Int, val total: Summary, val months: List<Su
 
 data class CreateGoalRequest(val name: String, val target: Double, val deadline: String)
 data class DepositRequest(val amount: Double)
-data class UpdateGoalRequest(val name: String, val target: Double, val saved: Double, val deadline: String)
+/** saved = null mantém o valor guardado atual (assim um depósito recente não é sobrescrito). */
+data class UpdateGoalRequest(val name: String, val target: Double, val saved: Double?, val deadline: String)
 
 data class GoalDto(
     val id: String,

@@ -153,7 +153,8 @@ private fun EditGoalDialog(vm: AppViewModel, goal: GoalDto, onClose: () -> Unit)
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf(goal.name) }
     var target by remember { mutableStateOf(amountText(goal.target)) }
-    var saved by remember { mutableStateOf(amountText(goal.saved)) }
+    val initialSaved = remember { amountText(goal.saved) }
+    var saved by remember { mutableStateOf(initialSaved) }
     var deadline by remember { mutableStateOf(LocalDate.parse(goal.deadline)) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -178,6 +179,7 @@ private fun EditGoalDialog(vm: AppViewModel, goal: GoalDto, onClose: () -> Unit)
         confirmButton = {
             TextButton(enabled = !busy, onClick = {
                 val t = parseAmount(target)
+                val savedChanged = saved != initialSaved
                 val s = if (saved.isBlank()) 0.0 else parseAmount(saved)
                 if (name.isBlank() || t == null || s == null) {
                     error = "Informe nome, valor da meta e valor guardado."
@@ -185,7 +187,7 @@ private fun EditGoalDialog(vm: AppViewModel, goal: GoalDto, onClose: () -> Unit)
                 }
                 busy = true
                 scope.launch {
-                    runCatching { vm.store.updateGoal(goal.id, UpdateGoalRequest(name.trim(), t, s, deadline.toString())) }
+                    runCatching { vm.store.updateGoal(goal.id, UpdateGoalRequest(name.trim(), t, s.takeIf { savedChanged }, deadline.toString())) }
                         .onSuccess { vm.changed(); onClose() }
                         .onFailure { error = FinaService.messageOf(it) }
                     busy = false

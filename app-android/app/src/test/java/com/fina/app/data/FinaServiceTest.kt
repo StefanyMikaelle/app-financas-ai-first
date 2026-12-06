@@ -105,6 +105,8 @@ class FinaServiceEditTest {
         assertEquals(25, edited.progressPercent)
         assertFailsWith<IllegalArgumentException> { service.updateGoal(g.id, UpdateGoalRequest("Viagem", 2400.0, 0.0, "2026-01-01")) }
         assertFailsWith<IllegalArgumentException> { service.updateGoal(g.id, UpdateGoalRequest("Viagem", 2400.0, -1.0, g.deadline)) }
+        service.deposit(g.id, DepositRequest(100.0))
+        assertEquals(700.0, service.updateGoal(g.id, UpdateGoalRequest("Viagem", 2400.0, null, g.deadline)).saved, 0.001)
         service.deleteGoal(g.id)
         assertTrue(service.goals().isEmpty())
     }
